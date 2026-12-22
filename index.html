@@ -544,11 +544,12 @@ function renderSide(){ renderChrome(); }
 function renderChrome(){
   const w=view.w||cur().w;
   setBg(view.type==='session'?W_(view.wid).bg:view.type==='workouts'?W_(suggestWorkout()).bg:(BGS[1]));
-  const g=$('#ghost'); if(g) g.textContent = view.type==='fuel'?'FUEL':view.type==='hq'?'HQ':view.type==='session'?W_(view.wid).name.split(' ')[0].toUpperCase():'TRAIN';
+  const g=$('#ghost'); if(g) g.textContent = view.type==='fuel'?'FUEL':view.type==='runhub'||view.type==='run'?'RUN':view.type==='hq'?'HQ':view.type==='session'?W_(view.wid).name.split(' ')[0].toUpperCase():'TRAIN';
   const t=view.type, train=(t==='day'||t==='week'||t==='block'||t==='workouts'||t==='session'||t==='weekS');
   const dk=$('#dock'); if(dk) dk.innerHTML=
    `<button class="dbtn ${t==='hq'?'on':''}" data-act="hq" aria-label="HQ">${ICON.hq}<span class="lbl">HQ</span></button>`+
    `<button class="dbtn ${train?'on':''}" data-act="train" aria-label="Train"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="lbl">Train</span></button>`+
+   `<button class="dbtn ${t==='runhub'||t==='run'?'on':''}" data-act="run" aria-label="Run"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l2-6"/></svg><span class="lbl">Run</span></button>`+
    `<button class="dbtn ${t==='fuel'?'on':''}" data-act="fuel" aria-label="Fuel">${ICON.fuel}<span class="lbl">Fuel</span></button>`;
 }
 function topbar(){
@@ -570,7 +571,7 @@ function trio(focus){ return '<div class="trio">'+focus.split(' · ').map(x=>`<s
 
 /* ================= RENDER: HUD ================= */
 function hud(){
-  return topbar() + (view.type==='fuel'?'':weekStrip());
+  return topbar() + (view.type==='fuel'||view.type==='run'||view.type==='runhub'?'':weekStrip());
 }
 
 /* ================= RENDER: HQ ================= */
@@ -585,7 +586,7 @@ function renderHQ(){
   <div class="sub">6 workouts · 4 main lifts + core + 45 min Zone 2 · goal ${weekGoal()} a week</div>`;
   h+=nextWorkoutCard();
   h+=fuelHQCard();
-  h+=stepsHQCard();
+  h+=runHQCard(); h+=stepsHQCard();
   h+=stravaHQCard();
   h+=statusCards();
   h+=`<h2>Body weight</h2><div class="card">
@@ -676,7 +677,7 @@ async function stravaSync(manual){
     if(r.status===401){ let m=''; try{ const j=await r.json(); m=JSON.stringify(j.errors||j.message||''); }catch(e){} throw new Error(/activity/i.test(m)?'Strava didn\'t share your activities — reconnect and leave the activities box ticked':'Strava access was removed — reconnect'); } if(r.status===429) throw new Error('Strava rate limit — try in 15 min');
     if(!r.ok) throw new Error('Strava error '+r.status);
     const list=await r.json();
-    const acts=list.map(x=>({id:x.id,name:x.name,type:x.sport_type||x.type,date:String(x.start_date_local||x.start_date).slice(0,10),km:Math.round((x.distance||0)/10)/100,min:Math.round((x.moving_time||0)/60),hr:x.average_heartrate?Math.round(x.average_heartrate):null,elev:Math.round(x.total_elevation_gain||0)}));
+    const acts=list.map(x=>({id:x.id,name:x.name,type:x.sport_type||x.type,date:String(x.start_date_local||x.start_date).slice(0,10),km:Math.round((x.distance||0)/10)/100,min:Math.round((x.moving_time||0)/60),hr:x.average_heartrate?Math.round(x.average_heartrate):null,elev:Math.round(x.total_elevation_gain||0),poly:x.map&&x.map.summary_polyline||null,maxhr:x.max_heartrate||null}));
     S.strava={acts,last:Date.now()};
     const added=importStrava(acts);
     save(); stravaMsg= acts.length?`Synced · ${acts.length} activities in the last 4 months${added?' · '+added+' new':''}`:'Synced, but Strava returned no activities from the last 4 months. Check the run shows on strava.com and that COROS → Strava sync is on.'; if(manual) say(`Strava synced. ${added} new.`);
@@ -722,7 +723,7 @@ function stravaHQCard(){
    <div class="stat"><div class="k">Runs</div><div class="v">${runs.length}</div><div class="n">this week</div></div>
    <div class="stat"><div class="k">Active</div><div class="v">${mins}<small>min</small></div><div class="n">all sports</div></div></div>
    ${tok.scope&&!/activity:read/.test(tok.scope)?`<div class="sub" style="color:var(--red);margin-top:12px">Strava didn't share your activities. Reconnect and leave <b>"View data about your activities"</b> ticked.</div><button class="btn p full" style="margin-top:10px" data-act="svconnect">Reconnect Strava</button>`:''}
-   ${acts.length?`<div class="kicker" style="margin-top:14px;color:var(--tx3)">Recent</div>`+acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(a=>`<div class="lift"><div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.type}${a.km?' · '+a.km+' km':''} · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div>${a.km&&RUNS.includes(a.type)&&a.min?`<span class="muted">${Math.floor(a.min/a.km)}:${String(Math.round((a.min/a.km%1)*60)).padStart(2,'0')}/km</span>`:''}</div>`).join(''):''}
+   ${acts.length?`<div class="kicker" style="margin-top:14px;color:var(--tx3)">Recent</div>`+acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}"><div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.type}${a.km?' · '+a.km+' km':''} · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div>${a.km&&RUNS.includes(a.type)&&a.min?`<span class="muted">${fmtPace(a.min*60/a.km)}/km</span>`:''}<span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')+weeklyKmChart():''}
    <div class="muted" style="margin-top:8px;${/fail|error|didn|removed|limit|no activities|refused/i.test(stravaMsg)?'color:var(--red)':''}">${esc(stravaMsg||(S.strava&&S.strava.last?'Last sync '+new Date(S.strava.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''))} · Runs on a gym day tick off that session's run.</div>
    <button class="muted" style="margin-top:8px" data-act="svdisc">Disconnect</button></div>`;
 }
@@ -755,6 +756,254 @@ document.addEventListener('click',ev=>{
     case 'svreset': lsSet(SAPP,null); stravaMsg=''; render(); break;
   }
 });
+
+/* ================= RUN DETAIL (Strava) ================= */
+
+const RUNCACHE={};
+function decodePoly(str){ let i=0,lat=0,lng=0,out=[]; while(i<str.length){ let b,sh=0,r=0; do{ b=str.charCodeAt(i++)-63; r|=(b&31)<<sh; sh+=5; }while(b>=32); lat+=(r&1)?~(r>>1):(r>>1); sh=0; r=0; do{ b=str.charCodeAt(i++)-63; r|=(b&31)<<sh; sh+=5; }while(b>=32); lng+=(r&1)?~(r>>1):(r>>1); out.push([lat/1e5,lng/1e5]); } return out; }
+function routeSVG(poly,W,H){
+  const pts=decodePoly(poly); if(pts.length<2) return '';
+  const lat0=pts.reduce((t,p)=>t+p[0],0)/pts.length, k=Math.cos(lat0*Math.PI/180);
+  const xs=pts.map(p=>p[1]*k), ys=pts.map(p=>-p[0]); const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const sc=Math.min((W-40)/((maxx-minx)||1e-9),(H-40)/((maxy-miny)||1e-9)); const ox=(W-(maxx-minx)*sc)/2, oy=(H-(maxy-miny)*sc)/2;
+  const P=xs.map((x,i)=>[(x-minx)*sc+ox,(ys[i]-miny)*sc+oy]); const d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const s=P[0], e=P[P.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Route map"><path d="${d}" fill="none" stroke="#e9603a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".18"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${s[0]}" cy="${s[1]}" r="7" fill="#fff" stroke="#e9603a" stroke-width="3"/><circle cx="${e[0]}" cy="${e[1]}" r="7" fill="#e9603a" stroke="#fff" stroke-width="3"/></svg>`;
+}
+function fmtPace(secPerKm){ if(!isFinite(secPerKm)||secPerKm<=0) return '–'; const m=Math.floor(secPerKm/60), s=Math.round(secPerKm%60); return m+':'+String(s===60?59:s).padStart(2,'0'); }
+function fmtDur(sec){ const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=Math.round(sec%60); return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0'); }
+// single-series line chart with hover readout (data in data-pts, handled by one listener)
+function lineChart(id,xs,ys,o){
+  const W=340,H=150,L=36,R=8,T=10,B=24; const n=xs.length; if(n<2) return '';
+  const step=Math.max(1,Math.floor(n/160)); const X=[],Y=[]; for(let i=0;i<n;i+=step){ if(ys[i]!=null&&isFinite(ys[i])){ X.push(xs[i]); Y.push(ys[i]); } }
+  let lo=o.min!=null?o.min:Math.min(...Y), hi=o.max!=null?o.max:Math.max(...Y); if(hi-lo<1){ hi+=1; lo-=1; }
+  const x0=X[0], x1=X[X.length-1]; const px=v=>L+(v-x0)/(x1-x0||1)*(W-L-R); const py=v=>{ const t=(v-lo)/(hi-lo); return T+(o.invert?t:1-t)*(H-T-B); };
+  const d=X.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+' '+py(Y[i]).toFixed(1)).join(' ');
+  const area=d+` L${px(x1).toFixed(1)} ${H-B} L${px(x0).toFixed(1)} ${H-B} Z`;
+  const ticks=[lo,(lo+hi)/2,hi].map(v=>`<text x="${L-6}" y="${py(v)+3}" text-anchor="end" font-size="9.5" fill="#9a9ca3">${o.fmtY(v)}</text><line x1="${L}" x2="${W-R}" y1="${py(v)}" y2="${py(v)}" stroke="rgba(20,20,24,.06)"/>`).join('');
+  const xt=[x0,(x0+x1)/2,x1].map((v,i)=>`<text x="${px(v)}" y="${H-7}" text-anchor="${i===0?'start':i===2?'end':'middle'}" font-size="9.5" fill="#9a9ca3">${o.fmtX(v)}</text>`).join('');
+  const band=o.band?`<rect x="${L}" width="${W-L-R}" y="${Math.min(py(o.band[0]),py(o.band[1]))}" height="${Math.abs(py(o.band[1])-py(o.band[0]))}" fill="rgba(233,96,58,.08)"/><text x="${W-R-4}" y="${Math.min(py(o.band[0]),py(o.band[1]))+11}" text-anchor="end" font-size="9.5" font-weight="700" fill="#c44a29">${o.bandLabel}</text>`:'';
+  const pts=X.map((x,i)=>[+px(x).toFixed(1),+py(Y[i]).toFixed(1),o.fmtX(x),o.fmtY(Y[i])]);
+  return `<div class="lc" style="position:relative" data-pts='${JSON.stringify(pts)}'><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;touch-action:pan-y" aria-label="${esc(o.label)}" role="img">${band}${ticks}<path d="${area}" fill="rgba(233,96,58,.10)"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${xt}<line class="lc-x" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#141414" stroke-width="1" opacity="0"/><circle class="lc-d" r="4.5" fill="#e9603a" stroke="#fff" stroke-width="2" opacity="0"/></svg><div class="lc-tip" style="position:absolute;top:0;left:0;pointer-events:none;opacity:0;background:#2b2c2f;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-110%)"></div></div>`;
+}
+function lcMove(ev){
+  const box=ev.target.closest('.lc'); if(!box) return; const svg=box.querySelector('svg'); const r=svg.getBoundingClientRect(); const pts=JSON.parse(box.dataset.pts);
+  const cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left; const vx=cx/r.width*340; let best=pts[0]; for(const p of pts){ if(Math.abs(p[0]-vx)<Math.abs(best[0]-vx)) best=p; }
+  const xl=box.querySelector('.lc-x'), dot=box.querySelector('.lc-d'), tip=box.querySelector('.lc-tip');
+  xl.setAttribute('x1',best[0]); xl.setAttribute('x2',best[0]); xl.setAttribute('opacity','.25'); dot.setAttribute('cx',best[0]); dot.setAttribute('cy',best[1]); dot.setAttribute('opacity','1');
+  tip.textContent=best[3]+' · '+best[2]; tip.style.left=(best[0]/340*r.width)+'px'; tip.style.top=(best[1]/150*r.height)+'px'; tip.style.opacity='1';
+}
+function lcOut(ev){ const box=ev.target.closest('.lc'); if(!box) return; box.querySelector('.lc-tip').style.opacity='0'; box.querySelector('.lc-d').setAttribute('opacity','0'); box.querySelector('.lc-x').setAttribute('opacity','0'); }
+document.addEventListener('pointermove',lcMove); document.addEventListener('pointerleave',lcOut,true); document.addEventListener('touchmove',lcMove,{passive:true}); document.addEventListener('touchend',lcOut,{passive:true});
+
+async function loadRun(id){
+  if(RUNCACHE[id]) return RUNCACHE[id];
+  const tok=await stravaAccess(); const q='access_token='+encodeURIComponent(tok);
+  const [dr,sr]=await Promise.all([fetch('https://www.strava.com/api/v3/activities/'+id+'?'+q), fetch('https://www.strava.com/api/v3/activities/'+id+'/streams?keys=time,distance,heartrate,velocity_smooth,altitude&key_by_type=true&'+q)]);
+  if(dr.status===429||sr.status===429) throw new Error('Strava rate limit — try again in 15 min');
+  if(!dr.ok) throw new Error('Strava error '+dr.status);
+  const det=await dr.json(); const st=sr.ok?await sr.json():{};
+  const g=k=>st&&st[k]&&st[k].data||null;
+  const run={det,time:g('time'),dist:g('distance'),hr:g('heartrate'),vel:g('velocity_smooth'),alt:g('altitude')};
+  RUNCACHE[id]=run; return run;
+}
+function zoneSecs(run){ const ZONES=hrZones(); const z=ZONES.map(()=>0); if(!run.hr||!run.time) return null; for(let i=1;i<run.hr.length;i++){ const dt=Math.min(30,run.time[i]-run.time[i-1]); const h=run.hr[i]; const zi=ZONES.findIndex(Z=>h>=Z.lo&&h<=Z.hi); if(zi>=0) z[zi]+=dt; } return z; }
+let runErr='';
+function renderRun(){
+  const a=((S.strava&&S.strava.acts)||[]).find(x=>String(x.id)===String(view.id)); let h=hud();
+  if(!a) return h+`<div class="sub">Run not found. Sync Strava and try again.</div>`;
+  const run=RUNCACHE[a.id]; const det=run&&run.det;
+  const pace=a.km?a.min*60/a.km:0;
+  h+=`<div class="kicker">${parseD(a.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${esc(a.type)}${det&&det.device_name?' · '+esc(det.device_name):''}</div>
+   <h1>${esc(a.name)}<span class="acc">.</span></h1>
+   <div class="trio"><span>${a.km} km.</span><span>${fmtPace(pace)} /km.</span><span>${a.hr?a.hr+' bpm.':fmtDur(a.min*60)+'.'}</span></div>`;
+  const poly=(det&&det.map&&(det.map.polyline||det.map.summary_polyline))||a.poly;
+  h+=`<div class="card" style="margin-top:16px;background:linear-gradient(160deg,#3a3b3f,#232427);color:#fff;border:0;padding:14px">${poly?routeSVG(poly,340,220):'<div style="height:120px;display:grid;place-items:center;color:rgba(255,255,255,.5)">No GPS route — indoor or treadmill run</div>'}
+     <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:4px 6px 2px"><div><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">DISTANCE</div><div style="font-size:34px;font-weight:500;letter-spacing:-1px">${a.km}<small style="font-size:14px;color:rgba(255,255,255,.6)"> km</small></div></div>
+     <div style="text-align:right"><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">MOVING TIME</div><div style="font-size:24px;font-weight:500">${fmtDur((det&&det.moving_time)||a.min*60)}</div></div></div></div>`;
+  if(!run){ h+=`<div class="card" style="margin-top:12px"><div class="sub">${runErr?'<span style="color:var(--red)">'+esc(runErr)+'</span>':'Loading splits, heart rate and pace from Strava…'}</div></div>`; return h; }
+  const stat=(k,v,u,n)=>`<div class="card stat"><div class="k">${k}</div><div class="v">${v}<small>${u||''}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`;
+  const cad=det.average_cadence?Math.round(det.average_cadence*(RUNS.includes(a.type)?2:1)):null;
+  h+=`<div class="grid2" style="margin-top:12px">${stat('Avg pace',fmtPace(pace),'/km')}${stat('Avg HR',det.average_heartrate?Math.round(det.average_heartrate):'–','bpm',det.max_heartrate?'max '+Math.round(det.max_heartrate):'')}
+     ${stat('Elevation',Math.round(det.total_elevation_gain||0),'m')}${stat('Calories',det.calories?Math.round(det.calories):'–','kcal')}${cad?stat('Cadence',cad,'spm'):''}${det.suffer_score?stat('Effort',Math.round(det.suffer_score),'','relative effort'):''}</div>`;
+  const zs=zoneSecs(run);
+  if(zs){ const ZONES=hrZones(); const tot=zs.reduce((t,v)=>t+v,0)||1, z2=Math.round(zs[1]/tot*100), max=Math.max(...zs);
+    h+=`<h2>Heart-rate zones<span class="acc">.</span></h2><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><div class="kicker">Zone 2 discipline</div><div style="font-size:40px;font-weight:500;letter-spacing:-1.4px;margin-top:4px">${z2}<small style="font-size:16px;color:var(--tx3)">%</small></div></div><div class="sub" style="text-align:right;max-width:55%">${z2>=70?'Textbook easy run.':z2>=45?'Decent — ease off on the climbs.':'Ran too hot for Zone 2. Slow right down next time.'}</div></div>
+     <div style="margin-top:12px">${ZONES.map((Z,i)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px" title="${Z.n} ${Z.label}: ${fmtDur(zs[i])}"><span style="width:118px;font-size:12px"><b>${Z.n}</b> ${Z.label}</span><div style="flex:1;height:14px;border-radius:7px;background:var(--s2);overflow:hidden"><i style="display:block;height:100%;width:${zs[i]/max*100}%;background:${Z.c};border-radius:7px"></i></div><span style="width:92px;text-align:right;font-size:12px;color:var(--tx2)">${fmtDur(zs[i])} · ${Math.round(zs[i]/tot*100)}%</span></div>`).join('')}</div>
+     <div class="muted" style="margin-top:10px">${ZONES.map(Z=>`${Z.n} ${Z.hi<999?Z.lo+'–'+Z.hi:Z.lo+'+'}`).join(' · ')} bpm · your COROS zones. Easy runs live in Z2.</div></div>`; }
+  if(run.vel&&run.dist){ const pk=run.vel.map(v=>v>0.8?1000/v:null); h+=`<h2>Pace<span class="acc">.</span></h2><div class="card">${lineChart('pace',run.dist.map(d=>d/1000),pk,{label:'Pace over distance',invert:true,fmtX:v=>v.toFixed(1)+' km',fmtY:v=>fmtPace(v),min:Math.max(150,Math.min(...pk.filter(Boolean))-15),max:Math.min(720,Math.max(...pk.filter(Boolean))+15)})}<div class="muted" style="margin-top:6px">Higher = faster. Drag across the chart to read it.</div></div>`; }
+  if(run.hr&&run.time){ h+=`<h2>Heart rate<span class="acc">.</span></h2><div class="card">${lineChart('hr',run.time.map(t=>t/60),run.hr,{label:'Heart rate over time',band:[hrZones()[1].lo,hrZones()[1].hi],bandLabel:'ZONE 2',fmtX:v=>Math.round(v)+' min',fmtY:v=>String(Math.round(v))})}<div class="muted" style="margin-top:6px">bpm over time. Shaded band = Zone 2.</div>}</div>`; }
+  if(det.splits_metric&&det.splits_metric.length){ const sp=det.splits_metric; const best=Math.min(...sp.filter(x=>x.distance>500).map(x=>x.moving_time/(x.distance/1000)));
+    h+=`<h2>Splits<span class="acc">.</span></h2><div class="card">${sp.map((x,i)=>{ const pk=x.moving_time/(x.distance/1000), isB=Math.abs(pk-best)<0.5&&x.distance>500;
+      return `<div class="lift"><div style="width:34px;font-weight:700">${x.distance<900?(x.distance/1000).toFixed(2):i+1}</div><div class="ln" style="font-weight:700;${isB?'color:var(--volt)':''}">${fmtPace(pk)} /km${isB?' · best':''}</div><span class="muted" style="width:62px;text-align:right">${x.average_heartrate?Math.round(x.average_heartrate)+' bpm':''}</span><span class="muted" style="width:46px;text-align:right">${x.elevation_difference!=null?(x.elevation_difference>0?'+':'')+Math.round(x.elevation_difference)+'m':''}</span></div>`; }).join('')}</div>`; }
+  h+=`<a class="btn full" style="margin-top:16px" href="https://www.strava.com/activities/${a.id}" target="_blank" rel="noopener">Open on Strava</a>`;
+  return h;
+}
+function openRun(id){ runErr=''; go({type:'run',id}); if(!RUNCACHE[id]) loadRun(id).then(()=>{ if(view.type==='run'&&String(view.id)===String(id)) render(); }).catch(e=>{ runErr=String(e.message||e); if(view.type==='run') render(); }); }
+function weeklyKmChart(){
+  const acts=((S.strava&&S.strava.acts)||[]).filter(a=>RUNS.includes(a.type)); const m=weekMon(); const wk=[];
+  for(let i=7;i>=0;i--){ const d=new Date(m); d.setDate(m.getDate()-7*i); const e=new Date(d); e.setDate(d.getDate()+6); const a0=ymd(d), a1=ymd(e); wk.push({d,km:acts.filter(x=>x.date>=a0&&x.date<=a1).reduce((t,x)=>t+x.km,0)}); }
+  const mx=Math.max(5,...wk.map(x=>x.km));
+  return `<div class="kicker" style="margin-top:16px;color:var(--tx3)">Run km · last 8 weeks</div><div style="display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:10px">${wk.map((x,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px" title="Week of ${x.d.getDate()} ${x.d.toLocaleDateString('en-GB',{month:'short'})}: ${fmtKg(Math.round(x.km*10)/10)} km">${i===7&&x.km?`<span style="font-size:11px;font-weight:700">${fmtKg(Math.round(x.km*10)/10)}</span>`:''}<div style="width:100%;max-width:22px;height:${Math.max(4,Math.round(x.km/mx*70))}px;border-radius:6px 6px 3px 3px;background:${i===7?'linear-gradient(180deg,#f07a4f,#e2542d)':'#2b2c2f'};opacity:${i===7?1:x.km?.85:.15}"></div><span style="font-size:10px;color:var(--tx3)">${x.d.getDate()}/${x.d.getMonth()+1}</span></div>`).join('')}</div>`;
+}
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b) return; if(b.dataset.act==='svrun') openRun(b.dataset.id); });
+
+/* ================= RUN PAGE + 10K PLAN ================= */
+const RUN_DEF={race:'2027-01-31',goal:3600,lthr:166,maxhr:189,rest:51,tpace:348,fitness:67.1,pred5:1675,pred10:3532,predHalf:8040,pb5:1841,pb10:3734,pbHalf:8246,longest:21.46,asof:'2026-12-22'};
+function RC(){ return Object.assign({},RUN_DEF,S.runCfg||{}); }
+const ZRAMP=['#f8d5c6','#f3a98a','#ec7d52','#e2542d','#b23d1c','#7a2a12'];
+function hrZones(){ const L=RC().lthr, r=[0,.80,.90,.96,1.02,1.06], n=['Recovery','Aerobic endurance','Aerobic power','Threshold','Anaerobic endurance','Anaerobic pwr'];
+  return n.map((x,i)=>({n:'Z'+(i+1),label:x,lo:i?Math.round(L*r[i]):0,hi:i<5?Math.round(L*r[i+1])-1:999,c:ZRAMP[i]})); }
+function paceZones(){ const T=RC().tpace, r=[1.448,1.233,1.095,.98,.874], n=['Recovery','Aerobic endurance','Aerobic power','Threshold','Anaerobic endurance','Anaerobic pwr'];
+  return n.map((x,i)=>({label:x,c:ZRAMP[i],slow:i?Math.round(T*r[i-1]):null,fast:i<5?Math.round(T*r[i])+1:null})); }
+function easyPace(){ const p=paceZones()[1]; return [p.fast,p.slow]; }
+function racePace(){ return RC().goal/10; }
+function fmtTime(s){ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); }
+function addD(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+const PLAN_START='2026-12-21';
+function planWeeks(){
+  const E=easyPace(), Rp=racePace(), Z=hrZones(), T=paceZones()[3];
+  const easyT=`${fmtPace(E[0])}–${fmtPace(E[1])}/km · ${Z[1].lo}–${Z[1].hi} bpm`, raceT=`${fmtPace(Rp-5)}–${fmtPace(Rp+5)}/km`, thrT=`${fmtPace(T.fast)}–${fmtPace(T.slow)}/km · ${Z[3].lo}–${Z[3].hi} bpm`;
+  const S_=(type,title,min,detail,target,steps)=>({type,title,min,detail,target,steps});
+  const tpl=[
+   {name:'Ease in',why:'Short and slow. Teach your legs to run again without getting hurt.',days:[2,4,6],s:[
+     S_('runwalk','Run / walk',25,'6 × (3 min easy jog + 1 min walk)',easyT,['Walk 1 min to warm up','6 rounds: jog 3 min, walk 1 min','Stop if anything hurts beyond normal tightness']),
+     S_('easy','Easy jog',20,'20 min non-stop at conversation pace',easyT,['Slow enough to talk in full sentences','Walk breaks are fine if HR goes over '+Z[1].hi]),
+     S_('long','Long-ish',30,'30 min easy — run/walk if you need to',easyT,['Same easy pace as Friday','The goal is time on feet, not speed'])]},
+   {name:'Build the habit',why:'Three proper runs. Everything stays easy except a few short strides.',days:[1,3,6],s:[
+     S_('easy','Easy run',30,'30 min easy',easyT,['Keep HR in Zone 2 the whole way']),
+     S_('strides','Easy + strides',30,'26 min easy + 4 × 20 s strides',easyT,['26 min easy','4 × 20 s fast but relaxed, walk back between','Strides are about form, not effort']),
+     S_('long','Long run',40,'40 min easy (≈5.5 km)',easyT,['Easy pace, flat route if you can'])]},
+   {name:'Add some pace',why:'First real workout. Short reps at threshold, recovery between.',days:[1,3,6],s:[
+     S_('easy','Easy run',30,'30 min easy',easyT,['Zone 2 only']),
+     S_('intervals','Threshold reps',35,'5 × 2 min at threshold / 2 min jog',thrT,['10 min easy warm-up','5 × 2 min at threshold pace, 2 min jog between','5 min easy cool-down']),
+     S_('long','Long run',50,'50 min easy (≈6.5 km)',easyT,['Easy all the way. Walk 1 min at 25 min if you need it'])]},
+   {name:'Get used to race pace',why:'Longer reps at your goal pace so race day feels familiar.',days:[1,3,6],s:[
+     S_('easy','Easy run',35,'35 min easy',easyT,['Zone 2 only']),
+     S_('tempo','Race-pace reps',37,'3 × 6 min at 10K pace / 2 min jog',raceT,['10 min easy warm-up','3 × 6 min at goal 10K pace, 2 min jog between','5 min easy cool-down']),
+     S_('long','Long run',60,'60 min easy (≈8 km)',easyT,['Easy pace. This is your biggest confidence builder'])]},
+   {name:'Peak',why:'Your biggest week. After this it gets easier.',days:[1,3,6],s:[
+     S_('strides','Easy + strides',35,'31 min easy + 4 × 20 s strides',easyT,['31 min easy','4 × 20 s strides']),
+     S_('tempo','Race-pace kms',45,'4 × 1 km at 10K pace / 90 s jog',raceT,['10 min easy warm-up','4 × 1 km at goal pace, 90 s jog between','5 min easy cool-down']),
+     S_('long','Long run',70,'70 min easy (≈9–10 km)',easyT,['Easy pace. You now know you can cover the distance'])]},
+   {name:'Race week',why:'Less running, a little sharpness, lots of rest. Trust the work.',days:[1,3,5,6],s:[
+     S_('strides','Easy + strides',25,'21 min easy + 4 × 20 s strides',easyT,['Keep it short and relaxed']),
+     S_('tempo','Sharpener',20,'20 min with 2 × 3 min at 10K pace',raceT,['8 min easy','2 × 3 min at goal pace, 2 min jog between','Easy to finish']),
+     S_('shake','Shake-out',15,'15 min very easy',easyT,['Legs loose, nothing more. Lay out your kit tonight']),
+     S_('race','RACE · 10K',Math.round(RC().goal/60),'Goal '+fmtTime(RC().goal)+' · '+fmtPace(Rp)+'/km',raceT,['15 min easy jog + 3 strides before the start','km 1–2: 5 s/km slower than goal — don\'t go out fast','km 3–8: lock onto goal pace','km 9–10: whatever you have left'])]}];
+  const start=parseD(PLAN_START), race=parseD(RC().race), raceMon=weekMon(race);
+  const n=Math.max(1,Math.round((raceMon-start)/6048e5)+1);
+  let idx= n>=6 ? [0,1,2,3,4,5] : n===5?[0,1,2,4,5] : n===4?[0,1,3,5] : n===3?[0,1,5] : n===2?[0,5] : [5];
+  if(n>6){ idx=[0,1]; for(let i=2;i<n-4;i++) idx.push(1); idx.push(2,3,4,5); }
+  return idx.map((ti,w)=>{ const T=tpl[ti], mon=addD(start,w*7); let days=T.days;
+    if(ti===5){ const rd=(race.getDay()+6)%7; days=[1,3,rd-1,rd].filter((d,i,a)=>d>=0&&a.indexOf(d)===i); if(days.length<4) days=[...new Set([1,Math.max(2,rd-1),rd])]; }
+    const ss=T.s.slice(ti===5?4-days.length:0).map((x,i)=>({...x,date:ymd(addD(mon,days[i]))}));
+    if(ti===5){ ss[ss.length-1].date=RC().race; }
+    return {n:w+1,name:T.name,why:T.why,mon:ymd(mon),s:ss.filter(x=>x.date<=RC().race)}; });
+}
+function runOn(date){ return ((S.strava&&S.strava.acts)||[]).filter(a=>a.date===date&&RUNS.includes(a.type)).sort((a,b)=>b.km-a.km)[0]||null; }
+function planStatus(s){ const a=runOn(s.date), m=(S.runDone||{})[s.date]; return a?{done:true,act:a}:m?{done:true}:s.date<ymd(today())?{missed:true}:s.date===ymd(today())?{today:true}:{}; }
+const RTYPE={runwalk:'Run/walk',easy:'Easy',strides:'Easy',long:'Long',intervals:'Threshold',tempo:'Race pace',shake:'Shake-out',race:'Race'};
+function runRow(s,big){
+  const st=planStatus(s), d=parseD(s.date);
+  const badge= st.done?`<span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--volt);color:#fff;font-weight:700" aria-label="Done">✓</span>`
+    : st.missed?`<span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(20,20,24,.15);color:var(--tx3)" aria-label="Missed">–</span>`
+    : `<span style="width:30px;height:30px;border-radius:50%;border:2px solid ${st.today?'var(--volt)':'rgba(20,20,24,.12)'}"></span>`;
+  return `<button class="lift" style="width:100%;text-align:left;align-items:center" data-act="rplan" data-date="${s.date}">
+    <div style="width:44px;text-align:center"><div style="font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:.08em">${d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</div><div style="font-size:20px;font-weight:600">${d.getDate()}</div></div>
+    <div class="ln" style="flex:1">${esc(s.title)}${s.type==='race'?' 🏁':''}<span>${st.act?`Done · ${st.act.km} km · ${fmtPace(st.act.min*60/st.act.km)}/km${st.act.hr?' · '+st.act.hr+' bpm':''}`:esc(s.detail)}</span></div>${badge}</button>`;
+}
+function curPlanWeek(P){ const t=ymd(today()); let w=P.findIndex(x=>x.mon<=t&&ymd(addD(parseD(x.mon),6))>=t); return w<0?(t<P[0].mon?0:P.length-1):w; }
+function nextRun(P){ const t=ymd(today()); for(const w of P) for(const s of w.s) if(s.date>=t&&!planStatus(s).done) return s; return null; }
+function runStats(){
+  const acts=((S.strava&&S.strava.acts)||[]).filter(a=>RUNS.includes(a.type)); const from=ymd(addD(today(),-28));
+  const r4=acts.filter(a=>a.date>=from), km=r4.reduce((t,a)=>t+a.km,0), mn=r4.reduce((t,a)=>t+a.min,0);
+  return {all:acts,n4:r4.length,km4:Math.round(km*10)/10,pace4:km?mn*60/km:0,longest:acts.reduce((m,a)=>Math.max(m,a.km),0),last:acts.slice().sort((a,b)=>a.date<b.date?1:-1)[0]};
+}
+function renderRunHub(){
+  const c=RC(), P=planWeeks(), all=P.flatMap(w=>w.s), done=all.filter(s=>planStatus(s).done).length, cw=curPlanWeek(P), nx=nextRun(P);
+  const days=Math.round((parseD(c.race)-today())/864e5), st=runStats(), Rp=racePace();
+  const circ=2*Math.PI*52, pct=all.length?done/all.length:0;
+  let h=topbar();
+  h+=`<div class="kicker">10K · ${parseD(c.race).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><h1>Run<span class="acc">.</span></h1>
+   <div class="trio"><span>${days>0?days+' days to go':days===0?'Race day':'Race done'}.</span><span>Week ${cw+1} of ${P.length}.</span><span>Goal ${fmtTime(c.goal)}.</span></div>`;
+  // hero
+  h+=`<div class="card" style="margin-top:16px;background:var(--dark);color:#fff;border:0;padding:20px">
+    <div style="display:flex;align-items:center;gap:18px">
+      <svg width="124" height="124" viewBox="0 0 124 124" role="img" aria-label="${done} of ${all.length} runs done"><circle cx="62" cy="62" r="52" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="62" cy="62" r="52" fill="none" stroke="#e9603a" stroke-width="10" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pct)}" transform="rotate(-90 62 62)"/><text x="62" y="60" text-anchor="middle" font-size="34" font-weight="600" fill="#fff">${Math.max(0,days)}</text><text x="62" y="80" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="rgba(255,255,255,.55)">DAYS</text></svg>
+      <div style="flex:1"><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">PLAN</div><div style="font-size:30px;font-weight:500;letter-spacing:-1px">${done}<small style="font-size:15px;color:rgba(255,255,255,.55)"> / ${all.length} runs</small></div>
+      <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:4px"><b>${esc(P[cw].name)}.</b> ${esc(P[cw].why)}</div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+      ${[['Goal',fmtTime(c.goal),fmtPace(Rp)+'/km'],['COROS predicts',fmtTime(c.pred10),fmtPace(c.pred10/10)+'/km'],['Your PB',fmtTime(c.pb10),fmtPace(c.pb10/10)+'/km']].map(x=>`<div><div style="font-size:10.5px;letter-spacing:.1em;color:rgba(255,255,255,.5);font-weight:600">${x[0].toUpperCase()}</div><div style="font-size:20px;font-weight:600;margin-top:2px">${x[1]}</div><div style="font-size:11.5px;color:rgba(255,255,255,.55)">${x[2]}</div></div>`).join('')}</div></div>`;
+  // next run
+  if(nx){ const isT=nx.date===ymd(today()); h+=`<h2>${isT?'Today':'Next run'}<span class="acc">.</span></h2><div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}</div><div style="font-size:28px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
+    <div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(nx.target)}</div></div>
+    <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7;color:var(--tx2)">${nx.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    ${['1','2','3','4'].includes(String((parseD(nx.date).getDay())))&&nx.type!=='race'?`<div class="muted" style="margin-top:10px">Gym day: do this run instead of the 45 min Zone 2 finisher.</div>`:''}
+    <button class="btn p full" style="margin-top:14px" data-act="rplan" data-date="${nx.date}">Mark as done</button>
+    <div class="muted" style="margin-top:8px;text-align:center">Or just record it on your COROS. Strava ticks it off.</div></div>`; }
+  // this week
+  h+=`<h2>This week<span class="acc">.</span></h2><div class="card">${P[cw].s.map(s=>runRow(s)).join('')}</div>`;
+  // full plan
+  h+=`<h2>The plan<span class="acc">.</span></h2><div class="sub" style="margin:-4px 0 10px">3 runs a week, building slowly. Easy runs are the plan's backbone. Keep them slow, even if it feels too easy.</div>`;
+  h+=P.map((w,i)=>{ const mins=w.s.reduce((t,s)=>t+s.min,0), dn=w.s.filter(s=>planStatus(s).done).length; return `<details class="card" style="margin-top:10px;padding:0" ${i===cw?'open':''}><summary style="list-style:none;padding:16px 18px;display:flex;align-items:center;gap:12px;cursor:pointer"><div style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;${i===cw?'background:var(--volt);color:#fff':'background:var(--s2)'}">${w.n}</div><div style="flex:1"><div style="font-weight:600">${esc(w.name)}</div><div class="muted">${parseD(w.mon).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${w.s.length} runs · ${mins} min</div></div><div class="muted">${dn}/${w.s.length}</div></summary><div style="padding:0 18px 12px"><div class="muted" style="margin-bottom:6px">${esc(w.why)}</div>${w.s.map(s=>runRow(s)).join('')}</div></details>`; }).join('');
+  // volume chart: planned vs actual min per plan week
+  const mx=Math.max(...P.map(w=>w.s.reduce((t,s)=>t+s.min,0)));
+  h+=`<div class="card" style="margin-top:12px"><div class="kicker" style="color:var(--tx3)">Weekly running time · planned</div><div style="display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:12px">${P.map((w,i)=>{ const pm=w.s.reduce((t,s)=>t+s.min,0), am=w.s.reduce((t,s)=>{ const a=runOn(s.date); return t+(a?a.min:0); },0);
+     return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px" title="Week ${w.n}: ${pm} min planned${am?', '+am+' min done':''}"><span style="font-size:11px;font-weight:700;color:${i===cw?'var(--tx)':'var(--tx3)'}">${pm}</span><div style="position:relative;width:100%;max-width:26px;height:${Math.round(pm/mx*76)}px;border-radius:6px 6px 3px 3px;background:${i===cw?'rgba(233,96,58,.25)':'rgba(20,20,24,.08)'}"><i style="position:absolute;left:0;right:0;bottom:0;height:${Math.min(100,am/pm*100)}%;border-radius:6px 6px 3px 3px;background:${i===cw?'#e9603a':'#2b2c2f'}"></i></div><span style="font-size:10.5px;color:var(--tx3)">W${w.n}</span></div>`; }).join('')}</div>
+    <div class="muted" style="margin-top:10px">Minutes per week. The filled part is what you've done (from Strava).</div></div>`;
+  // your running
+  h+=`<h2>Your running<span class="acc">.</span></h2>`;
+  if(!stravaTok()) h+=`<div class="card"><div class="sub">Connect Strava on HQ and your runs appear here, then tick off the plan automatically.</div><button class="btn p full" style="margin-top:12px" data-act="hq">Go to HQ</button></div>`;
+  else { h+=`<div class="grid2">${[['Last 4 weeks',st.km4,'km',st.n4+' runs'],['Avg pace',st.pace4?fmtPace(st.pace4):'–','/km','last 4 weeks'],['Longest',fmtKg(Math.round(Math.max(st.longest,c.longest)*100)/100),'km',st.longest>=c.longest?'from Strava':'COROS record'],['Last run',st.last?Math.round((today()-parseD(st.last.date))/864e5):'–',st.last?' days ago':'',st.last?st.last.km+' km':'']].map(x=>`<div class="card stat"><div class="k">${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div><div class="n">${x[3]}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:12px">${weeklyKmChart()}</div>
+    <div class="card" style="margin-top:12px"><div class="kicker" style="color:var(--tx3)">Recent runs</div>${st.all.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,6).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}"><div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.km} km · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div><span class="muted">${a.km?fmtPace(a.min*60/a.km)+'/km':''}</span><span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')||'<div class="sub" style="margin-top:8px">No runs synced yet.</div>'}</div>`; }
+  // coros fitness
+  const HZ=hrZones(), PZ=paceZones();
+  h+=`<h2>Fitness · COROS<span class="acc">.</span></h2><div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="kicker">Running fitness</div><div style="font-size:44px;font-weight:500;letter-spacing:-1.5px;margin-top:2px">${c.fitness}</div></div><div style="text-align:right"><div class="kicker" style="color:var(--tx3)">Threshold pace</div><div style="font-size:24px;font-weight:600">${fmtPace(c.tpace)}<small style="font-size:12px;color:var(--tx3)">/km</small></div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${[['Threshold HR',c.lthr],['Max HR',c.maxhr],['Resting HR',c.rest]].map(x=>`<div style="padding:10px 12px;border-radius:14px;background:var(--s2)"><div class="muted" style="font-size:11px">${x[0]}</div><div style="font-size:20px;font-weight:600">${x[1]}<small style="font-size:11px;color:var(--tx3)"> bpm</small></div></div>`).join('')}</div>
+    <div class="kicker" style="margin-top:18px;color:var(--tx3)">Your zones</div>
+    <div style="margin-top:6px">${HZ.map((z,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(20,20,24,.06)"><i style="width:10px;height:10px;border-radius:50%;background:${z.c};flex:none"></i><span style="flex:1;font-size:14px;font-weight:${i===1?700:500};line-height:1.25">${z.label.replace(' endurance',' end.')}${i===1?'<br><small style="color:var(--volt);font-weight:600">easy runs</small>':''}${i===3?'<br><small style="color:var(--volt);font-weight:600">reps</small>':''}</span><span style="width:74px;text-align:right;font-size:13px">${i?(i<5?z.lo+'–'+z.hi:'> '+(z.lo-1)):'< '+HZ[1].lo}</span><span style="width:96px;text-align:right;font-size:13px;color:var(--tx2)">${PZ[i].slow&&PZ[i].fast?fmtPace(PZ[i].fast)+'–'+fmtPace(PZ[i].slow):PZ[i].slow?'< '+fmtPace(PZ[i].slow):'> '+fmtPace(PZ[i].fast)}</span></div>`).join('')}</div>
+    <div class="muted" style="margin-top:8px">bpm · pace per km. From your COROS threshold numbers.</div>
+    <div class="kicker" style="margin-top:18px;color:var(--tx3)">Predicted vs best</div>
+    ${[['5K',c.pred5,c.pb5],['10K',c.pred10,c.pb10],['Half',c.predHalf,c.pbHalf]].map(x=>`<div class="lift"><div class="ln" style="width:52px;flex:none">${x[0]}</div><div style="flex:1"><div class="muted" style="font-size:11px">Predicted</div><b>${fmtTime(x[1])}</b></div><div style="flex:1;text-align:right"><div class="muted" style="font-size:11px">Your PB</div><b>${fmtTime(x[2])}</b></div></div>`).join('')}
+    <div class="muted" style="margin-top:10px">COROS numbers as of ${parseD(c.asof).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}. COROS doesn't share these through an open API, so update them from the COROS app every few weeks.</div>
+    <button class="btn full" style="margin-top:12px" data-act="rcfg">Update race & COROS numbers</button></div>`;
+  return h;
+}
+function parseTime(t){ const p=String(t).trim().split(':').map(Number); if(p.some(isNaN)) return null; return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null; }
+function openRunCfg(){
+  const c=RC(), F=(id,l,v,t)=>`<label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">${l}</div><input class="inp" id="${id}" ${t||'inputmode="decimal"'} value="${v}"></label>`;
+  $('#sheet').innerHTML=`<div class="kicker">10K plan</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Race & COROS<span style="color:var(--volt)">.</span></div>
+   <div class="grid2">${F('rc-race','Race date',c.race,'type="date"')}${F('rc-goal','Goal time (h:mm:ss)',fmtTime(c.goal),'')}</div>
+   <div class="grid2">${F('rc-lthr','Threshold HR',c.lthr,'inputmode="numeric"')}${F('rc-tp','Threshold pace (m:ss)',fmtPace(c.tpace),'')}</div>
+   <div class="grid2">${F('rc-max','Max HR',c.maxhr,'inputmode="numeric"')}${F('rc-rest','Resting HR',c.rest,'inputmode="numeric"')}</div>
+   <div class="grid2">${F('rc-fit','Running fitness',c.fitness)}${F('rc-pred','COROS 10K prediction',fmtTime(c.pred10),'')}</div>
+   <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="rcsave">Save</button></div>`;
+  $('#modal').classList.add('on');
+}
+function saveRunCfg(){ const v=id=>$('#'+id).value.trim(), n=id=>+v(id); const o={...(S.runCfg||{})};
+  if(/^\d{4}-\d\d-\d\d$/.test(v('rc-race'))) o.race=v('rc-race'); const g=parseTime(v('rc-goal')); if(g) o.goal=g; const tp=parseTime(v('rc-tp')); if(tp) o.tpace=tp; const pr=parseTime(v('rc-pred')); if(pr) o.pred10=pr;
+  if(n('rc-lthr')>100) o.lthr=n('rc-lthr'); if(n('rc-max')>100) o.maxhr=n('rc-max'); if(n('rc-rest')>25) o.rest=n('rc-rest'); if(n('rc-fit')>0) o.fitness=n('rc-fit'); o.asof=ymd(today());
+  S.runCfg=o; save(); closeModal(); render(); say('Plan updated. Race '+parseD(o.race||RUN_DEF.race).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'.'); }
+function openPlanRun(date){
+  const s=planWeeks().flatMap(w=>w.s).find(x=>x.date===date); if(!s) return; const st=planStatus(s);
+  $('#sheet').innerHTML=`<div class="kicker">${parseD(date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${s.min} min</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${esc(s.title)}<span style="color:var(--volt)">.</span></div>
+   <div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(s.target)}</div></div>
+   <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7">${s.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+   ${st.act?`<button class="btn p full" style="margin-top:16px" data-act="svrun" data-id="${st.act.id}">View the run · ${st.act.km} km</button>`:`<button class="btn ${st.done?'':'p'} full" style="margin-top:16px" data-act="rtick" data-date="${date}">${st.done?'Undo done':'Mark as done'}</button>`}
+   <button class="btn full" style="margin-top:8px" data-act="mcancel">Close</button>`;
+  $('#modal').classList.add('on');
+}
+function runHQCard(){ const P=planWeeks(), nx=nextRun(P), d=Math.round((parseD(RC().race)-today())/864e5); if(d<0) return '';
+  return `<h2>10K<span class="acc">.</span></h2><button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" data-act="run"><div style="width:58px;height:58px;border-radius:18px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none"><div style="text-align:center;line-height:1"><div style="font-size:22px;font-weight:600">${d}</div><div style="font-size:9px;letter-spacing:.1em;opacity:.6">DAYS</div></div></div><div style="flex:1"><div style="font-weight:600">${nx?(nx.date===ymd(today())?'Today: ':'Next: ')+esc(nx.title):'All runs done'}</div><div class="muted">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.detail):'Go get it.'}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`; }
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
+  if(a==='run'){ go({type:'runhub'}); const nx=nextRun(planWeeks()); say(nx?`${Math.round((parseD(RC().race)-today())/864e5)} days to the 10K. Next: ${nx.title}, ${nx.min} minutes.`:'10K plan complete.'); }
+  else if(a==='rplan') openPlanRun(b.dataset.date);
+  else if(a==='rtick'){ S.runDone=S.runDone||{}; if(S.runDone[b.dataset.date]) delete S.runDone[b.dataset.date]; else S.runDone[b.dataset.date]=1; save(); closeModal(); render(); }
+  else if(a==='rcfg') openRunCfg(); else if(a==='rcsave') saveRunCfg(); });
 
 /* ================= STEPS ================= */
 function stepGoal(){ return S.stepGoal||10000; }
@@ -940,7 +1189,7 @@ function cardioCardS(log){
   const c=sCardio(log); if(!c) return `<button class="card" style="width:100%;margin-top:12px;text-align:center;color:var(--tx2)" data-act="scdchange">+ Add cardio</button>`;
   const C=CARDIO[c.type]||CARDIO.z2, st=log.cardio||{};
   let ctl;
-  if(st.done) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><div style="font-weight:600;color:var(--volt)">✓ ${st.min} min${st.km?' · '+st.km+' km':''} logged</div><button class="btn sm" data-act="scdundo">Undo</button></div>`;
+  if(st.done) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><div style="font-weight:600;color:var(--volt)">✓ ${st.min} min${st.km?' · '+st.km+' km':''}${st.strava?' · from Strava':''}</div>${st.strava?`<button class="btn sm p" data-act="svrun" data-id="${st.strava}">View run</button>`:'<button class="btn sm" data-act="scdundo">Undo</button>'}</div>`;
   else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:30px"><small>Run clock</small>--:--</div><button class="btn p" data-act="scdfinish">Finish run</button></div>`;
   else ctl=`<div class="grid2" style="margin-top:12px"><button class="btn p" data-act="scdstart">Start run</button><button class="btn" data-act="scddone">Mark done</button></div>`;
   return `<div class="card ex" style="margin-top:12px;border-color:rgba(43,44,47,.35)"><div class="exh"><div class="exn"><div class="num" style="color:var(--cyan)">CARDIO · FINISHER</div><div class="nm">${C.name}</div><div class="pr">${c.min} minutes${c.type==='z2'?' · steady, easy effort':''} · <button data-act="scdchange" style="color:var(--cyan)">change</button></div></div>
@@ -1333,7 +1582,7 @@ function exCard(w,i,k,e,log){
 function render(){
   renderSide();
   const m=$('#main');
-  m.innerHTML = view.type==='hq' ? renderHQ() : view.type==='fuel' ? renderFuel() : view.type==='workouts' ? renderWorkouts() : view.type==='session' ? renderSession() : view.type==='weekS' ? renderWeekS() : view.type==='week' ? renderWeek() : view.type==='block' ? renderBlock() : renderDay();
+  m.innerHTML = view.type==='hq' ? renderHQ() : view.type==='fuel' ? renderFuel() : view.type==='workouts' ? renderWorkouts() : view.type==='session' ? renderSession() : view.type==='weekS' ? renderWeekS() : view.type==='run' ? renderRun() : view.type==='runhub' ? renderRunHub() : view.type==='week' ? renderWeek() : view.type==='block' ? renderBlock() : renderDay();
   if(view.type==='hq'){ drawChat(); const vs=$('#vsel'); if(vs) fillVoices(vs); }
   const sb=$('#spkbtn'); if(sb) sb.classList.toggle('on',!!S.voice);
   tickClock();
