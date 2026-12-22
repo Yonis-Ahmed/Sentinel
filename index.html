@@ -215,7 +215,7 @@ a{color:var(--volt)}
 
 /* compact phone sizing (23 Dec) */
 html,body{font-size:14px}
-main{padding:calc(var(--st) + 6px) 12px calc(var(--sb) + 120px)}
+main{padding:calc(var(--st) + 6px) 12px calc(var(--sb) + 84px)}
 h1{font-size:30px;letter-spacing:-1px;margin:4px 0 6px}
 h2{font-size:18px;margin:22px 0 9px}
 .trio{font-size:13.5px;gap:10px}
@@ -254,6 +254,7 @@ body.scrolling .sentfloat{opacity:0;pointer-events:none}
 .bt-foot{position:absolute;left:14px;right:14px;bottom:13px;display:flex;justify-content:space-between;align-items:flex-end}
 .bt .bgic{position:absolute;right:16px;top:34px;opacity:.12}
 .pillbtn{height:36px;padding:0 16px;border-radius:999px;background:var(--volt);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center}
+#sentfloat,.sentfloat{display:none!important}
 </style>
 </head>
 <body>
@@ -1722,7 +1723,7 @@ function render(){
 }
 
 /* ================= ACTIONS ================= */
-const BUILD='2026-12-22 23:59';
+const BUILD='2026-12-23 00:05';
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){ const safe=!view||['hq','workouts','runhub','fuel','run'].includes(view.type); if(safe||document.getElementById('launch').classList.contains('on')) location.reload(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); }); setTimeout(checkUpdate,1500);
