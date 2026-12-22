@@ -244,6 +244,16 @@ body.scrolling .sentfloat{opacity:0;pointer-events:none}
 .map img.t{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .map .attr{position:absolute;right:6px;bottom:4px;font-size:8.5px;color:rgba(20,20,24,.55);background:rgba(255,255,255,.6);padding:1px 5px;border-radius:6px}
+.bento{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:10px}
+.bt{text-align:left;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;padding:14px;color:var(--tx)}
+.bt .k{font-size:9.5px;letter-spacing:.14em;font-weight:700;color:var(--tx3);text-transform:uppercase}
+.bt.dk{background:var(--dark);color:#fff;border:0} .bt.or{background:linear-gradient(150deg,#f07a4f,#e2542d);color:#fff;border:0} .bt.or .k{color:rgba(255,255,255,.78)}
+.bt .s{font-size:11.5px;color:var(--tx2);margin-top:3px} .bt.dk .s,.bt.or .s{color:rgba(255,255,255,.72)}
+.bt-big{font-size:26px;font-weight:600;letter-spacing:-.8px;line-height:1.08;margin-top:8px}
+.bt-mid{font-size:19px;font-weight:700;letter-spacing:-.4px;margin-top:6px} .bt-mid small{font-size:11px;color:var(--tx3);font-weight:600}
+.bt-foot{position:absolute;left:14px;right:14px;bottom:13px;display:flex;justify-content:space-between;align-items:flex-end}
+.bt .bgic{position:absolute;right:16px;top:34px;opacity:.12}
+.pillbtn{height:36px;padding:0 16px;border-radius:999px;background:var(--volt);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -576,7 +586,7 @@ function renderSide(){ renderChrome(); }
 function renderChrome(){
   const w=view.w||cur().w;
   setBg(view.type==='session'?W_(view.wid).bg:view.type==='workouts'?W_(suggestWorkout()).bg:(BGS[1]));
-  const g=$('#ghost'); if(g) g.textContent = view.type==='fuel'?'FUEL':view.type==='runhub'||view.type==='run'?'RUN':view.type==='hq'?'HQ':view.type==='session'?W_(view.wid).name.split(' ')[0].toUpperCase():'TRAIN';
+  const g=$('#ghost'); if(g) g.textContent = view.type==='settings'?'':view.type==='body'?'BODY':view.type==='fuel'?'FUEL':view.type==='runhub'||view.type==='run'?'RUN':view.type==='hq'?'HQ':view.type==='session'?W_(view.wid).name.split(' ')[0].toUpperCase():'TRAIN';
   const t=view.type, train=(t==='day'||t==='week'||t==='block'||t==='workouts'||t==='session'||t==='weekS');
   const dk=$('#dock'); if(dk) dk.innerHTML=
    `<button class="dbtn ${t==='hq'?'on':''}" data-act="hq" aria-label="HQ">${ICON.hq}<span class="lbl">HQ</span></button>`+
@@ -587,9 +597,9 @@ function renderChrome(){
 function topbar(){
   const w=view.w||cur().w;
   return `<div class="topbar">${NAV.length&&view.type!=='hq'?`<button class="logo" data-act="navback" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`:`<span class="logo">${ICON.logo}</span>`}<div style="display:flex;gap:8px;align-items:center">
-    <button class="pill" data-act="stchip" aria-label="Steps today, tap to import from Health"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--volt)"><path d="M8 3c-1.7 0-3 2-3 4.5S6 12 6 13.5 7 16 8.5 16 11 14.6 11 12.5 9.7 3 8 3zM16 8c-1.7 0-2.6 4.4-2.6 6.4s1.1 3.6 2.6 3.6 2.5-1.3 2.5-2.5S19.7 12.6 19.7 11 17.7 8 16 8zM6.5 18.5h4M14 21h4"/></svg>${stepsOn(ymd(today()))?stepsOn(ymd(today())).toLocaleString('en-GB'):'Steps'}</button>
+    ${view.type==='hq'?'':`<button class="pill" data-act="stchip" aria-label="Steps today, tap to import from Health"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--volt)"><path d="M8 3c-1.7 0-3 2-3 4.5S6 12 6 13.5 7 16 8.5 16 11 14.6 11 12.5 9.7 3 8 3zM16 8c-1.7 0-2.6 4.4-2.6 6.4s1.1 3.6 2.6 3.6 2.5-1.3 2.5-2.5S19.7 12.6 19.7 11 17.7 8 16 8zM6.5 18.5h4M14 21h4"/></svg>${stepsOn(ymd(today()))?stepsOn(ymd(today())).toLocaleString('en-GB'):'Steps'}</button>`}
     <button class="pill" data-act="weekmenuS" aria-label="Choose week">${weekCount(weekMon())}/${weekGoal()} this week <span style="opacity:.6">▾</span></button>
-    <button class="avatar-btn" data-act="profiles" aria-label="Switch profile">${esc((S.name||'?').trim().charAt(0).toUpperCase())}</button></div></div>`;
+    <button class="avatar-btn" data-act="settings" aria-label="Switch profile">${esc((S.name||'?').trim().charAt(0).toUpperCase())}</button></div></div>`;
 }
 function strip(){
   const c=cur(), w=view.w;
@@ -609,20 +619,44 @@ function hud(){
 
 /* ================= RENDER: HQ ================= */
 function renderHQ(){
-  const c=cur(); const lw=latestWeight(); const exp=expectedWeight(today());
+  const lw=latestWeight(), wk7=[...S.weighins].sort((x,y)=>x.d<y.d?-1:1); const wkAgo=ymd(addD(today(),-7)); const prev=[...wk7].reverse().find(x=>x.d<=wkAgo); const wdelta=prev?lw-prev.kg:null;
+  const sug=W_(suggestWorkout()), t=ymd(today()), dn=doneOn(t), live=getSL(t,sug.id,false);
+  const wc=weekCount(weekMon()), wg=weekGoal();
+  fuelDefaults(); const T=S.nutri, ft=totals(dayItems(t));
+  const P=planWeeks(), nx=nextRun(P), days=Math.round((parseD(RC().race)-today())/864e5);
+  const runs=((S.strava&&S.strava.acts)||[]).filter(a=>RUNS.includes(a.type)).sort((a,b)=>a.date<b.date?1:-1), lr=runs[0];
+  const st=stepsOn(t), sg=stepGoal();
+  const allRuns=P.flatMap(w=>w.s), runDone=allRuns.filter(x=>planStatus(x).done).length;
+  const mon=weekMon(); const dots=[...Array(7)].map((_,i)=>{ const d=ymd(addD(mon,i)); const g=doneOn(d).length>0, r=!!runOn(d); return `<i title="${d}" style="flex:1;height:22px;border-radius:7px;background:${g&&r?'linear-gradient(180deg,#e9603a 50%,#2b2c2f 50%)':g?'#e9603a':r?'#2b2c2f':d===t?'rgba(233,96,58,.18)':'#e4e5e8'}"></i>`; }).join('');
+  let h=hud();
+  h+=`<div class="bento">
+   <button class="card bt dk" style="grid-column:span 2;grid-row:span 2" data-act="${dn.length?'train':'sopen'}" data-wid="${sug.id}" data-date="${t}">
+     <svg class="bgic" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>
+     <div class="k" style="color:#f6a07c">${dn.length?'Train · done today':live&&live.startedAt?'Train · in progress':'Train · up next'}</div>
+     <div class="bt-big">${esc(dn.length?W_(dn[0].wid).name:sug.name)}</div>
+     <div class="s" style="margin-top:4px">${esc((dn.length?W_(dn[0].wid):sug).focus)} · core · 45 min Zone 2</div>
+     ${dn.length?'':`<div class="s" style="margin-top:2px">${EX[sug.ex[0][0]].n} ${fmtKg(S.weights[sug.ex[0][0]])} kg · ~60 min</div>`}
+     <div class="bt-foot"><div class="s">${wc}/${wg} this week<div class="bar" style="width:110px;background:rgba(255,255,255,.15)"><i style="width:${Math.min(100,wc/wg*100)}%"></i></div></div>${dn.length?'<span class="pillbtn" style="background:rgba(255,255,255,.12)">Browse ›</span>':`<span class="pillbtn">${live&&live.startedAt?'Continue':'Start'} ›</span>`}</div>
+   </button>
+   ${days>=0?`<button class="card bt or" style="grid-row:span 2" data-act="run">
+     <div class="k">Run · 10K</div><div style="font-size:42px;font-weight:600;letter-spacing:-2px;line-height:1;margin-top:6px">${days}</div><div class="s" style="margin:0">days to go</div>
+     <div class="bt-foot" style="display:block"><div class="s" style="font-weight:700;color:#fff;margin:0">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short'})+' · '+esc(nx.title):'All done'}</div><div class="s" style="margin:0">${nx?(nx.tm?'Treadmill · ':'')+nx.min+' min':''}</div><div class="bar" style="background:rgba(255,255,255,.2)"><i style="width:${allRuns.length?runDone/allRuns.length*100:0}%;background:#fff"></i></div></div>
+   </button>`:''}
+   <button class="card bt" data-act="fuel"><div class="k">Fuel</div><div class="bt-mid">${r0(ft.kcal).toLocaleString('en-GB')} <small>/ ${T.kcal}</small></div><div class="bar"><i style="width:${Math.min(100,ft.kcal/T.kcal*100)}%"></i></div><div class="s" style="margin-top:5px">P ${r0(ft.p)}/${T.p}g</div></button>
+   <button class="card bt" data-act="body"><div class="k">Weight</div><div class="bt-mid">${fmtKg(lw)} <small>kg</small></div><div class="s" style="margin-top:3px;font-weight:700;color:${wdelta!=null&&wdelta<=0?'#2fa66a':'var(--tx3)'}">${wdelta!=null?(wdelta<=0?'−':'+')+fmtKg(Math.abs(Math.round(wdelta*10)/10))+' this week':'Goal '+G().target+' kg'}</div></button>
+   <button class="card bt" data-act="weekmenuS"><div class="k">This week</div><div style="display:flex;gap:4px;margin-top:8px">${dots}</div><div class="s" style="margin-top:6px">${wc} gym · ${runs.filter(a=>a.date>=ymd(mon)).length} runs</div></button>
+   <button class="card bt" data-act="stchip"><div class="k">Steps</div><div class="bt-mid">${st?st.toLocaleString('en-GB'):'—'}</div><div class="bar"><i style="width:${Math.min(100,st/sg*100)}%"></i></div><div class="s" style="margin-top:5px">${st?Math.round(st/sg*100)+'% of '+(sg/1000)+'k':'Tap to add'}</div></button>
+   ${lr?`<button class="card bt" style="grid-column:span 2;flex-direction:row;align-items:center;gap:12px" data-act="svrun" data-id="${lr.id}">${runThumb(lr)}<div style="flex:1;min-width:0"><div class="k">Last run · Strava</div><div style="font-weight:700;font-size:15px;margin-top:2px">${lr.km} km · ${fmtDur(lr.min*60)}</div><div class="s" style="margin:0">${parseD(lr.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${lr.km?fmtPace(lr.min*60/lr.km)+'/km':''}${lr.hr?' · '+lr.hr+' bpm':''}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`
+     :`<button class="card bt" style="grid-column:span 2;flex-direction:row;align-items:center;gap:12px" data-act="settings"><div class="k" style="flex:1">${stravaTok()?'Strava · no runs yet — tap Sync in Settings':'Connect Strava in Settings'}</div><span style="color:var(--tx3)">${ICON.chev}</span></button>`}
+  </div>`;
+  return h;
+}
+function renderBody(){
+  const lw=latestWeight(); const exp=expectedWeight(today());
   const lost=G().start-lw, total=G().start-G().target; const pct=Math.max(0,Math.min(100,lost/total*100));
   const diff=lw-exp; const status = diff<=-0.3?'Ahead of schedule':diff<=0.5?'On track':'Behind — tighten up';
-  const dc=doneCount();
-  const nextIdx = c.di>=0 && !isDone(c.w,DAYS[c.di].key) ? c.di : DAYS.findIndex((d,i)=>!isDone(c.w,d.key) && sessionDate(c.w,i)>=today());
-  let h=hud();
-  h+=`<div class="kicker">Headquarters</div><h1>${greet()},<br>${esc(S.name)}<span class="acc">.</span></h1>
-  <div class="sub">6 workouts · 4 main lifts + core + 45 min Zone 2 · goal ${weekGoal()} a week</div>`;
-  h+=nextWorkoutCard();
-  h+=fuelHQCard();
-  h+=runHQCard();
-  h+=stravaHQCard();
-  h+=statusCards();
-  h+=`<h2>Body weight</h2><div class="card">
+  let h=topbar()+`<h1>Body<span class="acc">.</span></h1>`;
+  h+=`<div class="card">
     <div class="grid2"><div class="stat"><div class="k">Current</div><div class="v">${fmtKg(lw)}<small>kg</small></div><div class="n">${lost>=0?'−':'+'}${fmtKg(Math.abs(lost))}kg since start</div></div>
     <div class="stat"><div class="k">Target · ${new Date(G().by).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</div><div class="v">${G().target}<small>kg</small></div><div class="n" style="color:${diff<=0.5?'var(--volt)':'var(--amber)'}">${status}</div></div></div>
     <div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="margin-top:6px">${fmtKg(pct)}% of the way · plan pace ≈ 0.45kg/week · today's checkpoint ${fmtKg(exp)}kg</div>
@@ -632,11 +666,11 @@ function renderHQ(){
   h+=`<h2>Working weights</h2><div class="card">${lifts.map(id=>{ const d=S.weights[id]-START[id];
     return `<div class="lift"><div class="ln">${EX[id].n}<span>${EX[id].t==='db'?'per dumbbell':'start '+fmtKg(START[id])}kg</span></div><div class="ld">${d>0?'+'+fmtKg(d):d<0?fmtKg(d):''}</div><button class="wbtn" data-act="editW" data-id="${id}"><div class="lv">${fmtKg(S.weights[id])}<small style="font-size:13px;color:var(--tx2)"> kg</small></div></button></div>`;}).join('')}
     <div class="muted" style="margin-top:8px">Change a number once and it applies to every day that lift appears.</div></div>`;
-  if(!STANDALONE) h+=`<h2>Talk to SENTINEL</h2><div class="card"><div class="chat" id="chat"></div>
-    <div class="chips" id="chips">${['Brief me on today','What should I eat before training?','Bench felt easy, bump it','How am I tracking?'].map(q=>`<button class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <div class="weighrow"><input class="inp" id="ask" placeholder="Ask anything… (tap 🎤 on the keyboard to speak)" autocomplete="off"><button class="btn p" data-act="send">Send</button></div>
-    <div class="muted" id="aistate" style="margin-top:6px"></div></div>`;
-  h+=`<h2>Profile</h2><div class="card">
+  return h;
+}
+function renderSettings(){
+  let h=topbar()+`<h1 style="margin-top:8px">Settings<span class="acc">.</span></h1>`;
+  h+=`<h2 style="margin-top:10px">Profile</h2><div class="card">
     <div class="lift"><div class="ln">Name</div><input class="inp" id="pf-name" style="width:170px;height:42px" value="${esc(S.name)}"></div>
     <div class="lift"><div class="ln">Start weight<span>kg</span></div><input class="inp" id="pf-start" type="number" inputmode="decimal" style="width:110px;height:42px;text-align:right" value="${G().start}"></div>
     <div class="lift"><div class="ln">Goal weight<span>kg</span></div><input class="inp" id="pf-target" type="number" inputmode="decimal" style="width:110px;height:42px;text-align:right" value="${G().target}"></div>
@@ -651,6 +685,11 @@ function renderHQ(){
     <div class="muted" id="gstat" style="margin-top:6px">Your key is stored only on this device — never in GitHub or backups.</div>
     <div class="lift"><div class="ln">Backup<span id="sync">${syncLabel()}</span></div><button class="btn sm" data-act="backup">Copy</button></div>
     <div class="lift"><div class="ln">Reset everything<span>Clears logs, weights and weigh-ins</span></div><button class="btn sm" data-act="reset" style="color:var(--red)">Reset</button></div></div>`;
+  h+=`<h2>Strava</h2>`+stravaHQCard().replace(/^\s*<h2>[\s\S]*?<\/h2>/,'');
+  if(!STANDALONE) h+=`<h2>Talk to SENTINEL</h2><div class="card"><div class="chat" id="chat"></div>
+    <div class="chips" id="chips">${['Brief me on today','What should I eat before training?','Bench felt easy, bump it','How am I tracking?'].map(q=>`<button class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="weighrow"><input class="inp" id="ask" placeholder="Ask anything… (tap 🎤 on the keyboard to speak)" autocomplete="off"><button class="btn p" data-act="send">Send</button></div>
+    <div class="muted" id="aistate" style="margin-top:6px"></div></div>`;
   h+=`<div class="muted" style="text-align:center;margin-top:22px;font-size:11px">SENTINEL · version ${BUILD}</div>`;
   return h;
 }
@@ -1116,7 +1155,8 @@ function openStepSheet(){
    <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Daily goal</div><input class="inp" id="st-goal" type="number" inputmode="numeric" value="${stepGoal()}"></label>
    <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="stsave">Save</button></div>
    <div style="display:flex;justify-content:space-between;margin-top:14px">${[...Array(7)].map((_,i)=>{ const d=new Date(today()); d.setDate(d.getDate()-6+i); const v=stepsOn(ymd(d)); return `<div style="text-align:center;flex:1"><div style="font-size:10px;color:var(--tx3);font-weight:700">${'SMTWTFS'[d.getDay()]}</div><div style="font-size:11.5px;font-weight:600;margin-top:2px;${v>=stepGoal()?'color:var(--volt)':''}">${v?(v/1000).toFixed(1)+'k':'–'}</div></div>`; }).join('')}</div>
-   <button class="muted" style="margin-top:14px;width:100%;text-align:center" data-act="sthelp">Get steps from the Health app automatically →</button>`;
+   <button class="btn full" style="margin-top:12px" data-act="stimport">Import from Health</button>
+   <button class="muted" style="margin-top:10px;width:100%;text-align:center" data-act="sthelp">How to set up the Health shortcut →</button>`;
   $('#modal').classList.add('on');
 }
 function parseStepsText(t){ const m=String(t||'').replace(/[, ]/g,'').match(/(\d{2,6})/); return m?+m[1]:null; }
@@ -1137,7 +1177,7 @@ async function importSteps(){
      <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="stpasteok">Import</button></div>`;
     $('#modal').classList.add('on'); return;
   }
-  setSteps(ymd(today()),n); render(); say(`${n.toLocaleString('en-GB')} steps logged.`);
+  setSteps(ymd(today()),n); closeModal(); render(); say(`${n.toLocaleString('en-GB')} steps imported from Health.`);
 }
 function openStepHelp(){
   $('#sheet').innerHTML=`<div class="kicker">One-time setup · 2 minutes</div><div style="font-size:20px;font-weight:300;margin-top:4px">Health → SENTINEL<span style="color:var(--volt)">.</span></div>
@@ -1155,7 +1195,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return;
   switch(b.dataset.act){
     case 'stadd': openStepSheet(); break;
-    case 'stchip': stepChip(); break;
+    case 'stchip': openStepSheet(); break;
     case 'stquick': { const n=parseStepsText($('#st-quick').value); if(n==null||n>200000){ $('#st-quick').style.borderColor='#ff6b6b'; break; } setSteps(ymd(today()),n); render(); say(`${n.toLocaleString('en-GB')} steps logged.`); } break;
     case 'stimport': importSteps(); break;
     case 'sthelp': openStepHelp(); break;
@@ -1675,14 +1715,14 @@ function exCard(w,i,k,e,log){
 function render(){
   renderSide();
   const m=$('#main');
-  m.innerHTML = view.type==='hq' ? renderHQ() : view.type==='fuel' ? renderFuel() : view.type==='workouts' ? renderWorkouts() : view.type==='session' ? renderSession() : view.type==='weekS' ? renderWeekS() : view.type==='run' ? renderRun() : view.type==='runhub' ? renderRunHub() : view.type==='week' ? renderWeek() : view.type==='block' ? renderBlock() : renderDay();
-  if(view.type==='hq'){ drawChat(); const vs=$('#vsel'); if(vs) fillVoices(vs); }
+  m.innerHTML = view.type==='hq' ? renderHQ() : view.type==='fuel' ? renderFuel() : view.type==='workouts' ? renderWorkouts() : view.type==='session' ? renderSession() : view.type==='weekS' ? renderWeekS() : view.type==='run' ? renderRun() : view.type==='runhub' ? renderRunHub() : view.type==='settings' ? renderSettings() : view.type==='body' ? renderBody() : view.type==='week' ? renderWeek() : view.type==='block' ? renderBlock() : renderDay();
+  if(view.type==='settings'){ drawChat(); const vs=$('#vsel'); if(vs) fillVoices(vs); }
   const sb=$('#spkbtn'); if(sb) sb.classList.toggle('on',!!S.voice);
   tickClock(); afterRender();
 }
 
 /* ================= ACTIONS ================= */
-const BUILD='2026-12-22 23:50';
+const BUILD='2026-12-22 23:59';
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){ const safe=!view||['hq','workouts','runhub','fuel','run'].includes(view.type); if(safe||document.getElementById('launch').classList.contains('on')) location.reload(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); }); setTimeout(checkUpdate,1500);
@@ -1713,6 +1753,8 @@ document.addEventListener('click',ev=>{
   ensureAudio();
   switch(a){
     case 'navback': goBack(); break;
+    case 'settings': go({type:'settings'}); break;
+    case 'body': go({type:'body'}); break;
     case 'hq': NAV=[]; go({type:'hq',w:view.w}); NAV=[]; say(briefing()); break;
     case 'day': go({type:'day',w:b.dataset.w?+b.dataset.w:view.w,d:+b.dataset.d}); { const d=dayInfo(view.w,view.d); say(isDone(view.w,d.key)?`${d.name}. Secured.`:`${d.name}. ${d.ex.length?d.ex.length+' lifts':''}${d.cardio?(d.ex.length?' + ':'')+cardioLabel(d.cardio):''}.`); } break;
     case 'week': view.w=+b.dataset.w; render(); say(`Week ${view.w}. ${WEEKS[view.w].tag}.`); break;
@@ -2747,7 +2789,7 @@ applyPlan();
   if(window.claude && claude.use){
     try{ sample=await claude.use('sample'); }catch(e){ sample=null; }
     try{ tts=await claude.use('tts'); }catch(e){ tts=null; }
-    if(view.type==='hq') drawChat();
+    if(view.type==='settings') drawChat();
   }
 })();
 </script>
