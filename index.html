@@ -849,7 +849,7 @@ function weeklyKmChart(){
 document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b) return; if(b.dataset.act==='svrun') openRun(b.dataset.id); });
 
 /* ================= RUN PAGE + 10K PLAN ================= */
-const RUN_DEF={race:'2027-01-31',goal:3600,lthr:166,maxhr:189,rest:51,tpace:348,fitness:67.1,pred5:1675,pred10:3532,predHalf:8040,pb5:1841,pb10:3734,pbHalf:8246,longest:21.46,asof:'2026-12-22'};
+const RUN_DEF={race:'2027-01-27',goal:3540,lthr:166,maxhr:189,rest:51,tpace:348,fitness:67.1,pred5:1675,pred10:3532,predHalf:8040,pb5:1841,pb10:3734,pbHalf:8246,longest:21.46,asof:'2026-12-22'};
 function RC(){ return Object.assign({},RUN_DEF,S.runCfg||{}); }
 const ZRAMP=['#f8d5c6','#f3a98a','#ec7d52','#e2542d','#b23d1c','#7a2a12'];
 function hrZones(){ const L=RC().lthr, r=[0,.80,.90,.96,1.02,1.06], n=['Recovery','Aerobic endurance','Aerobic power','Threshold','Anaerobic endurance','Anaerobic pwr'];
@@ -891,16 +891,33 @@ function planWeeks(){
      S_('tempo','Sharpener',20,'20 min with 2 × 3 min at 10K pace',raceT,['8 min easy','2 × 3 min at goal pace, 2 min jog between','Easy to finish']),
      S_('shake','Shake-out',15,'15 min very easy',easyT,['Legs loose, nothing more. Lay out your kit tonight']),
      S_('race','RACE · 10K',Math.round(RC().goal/60),'Goal '+fmtTime(RC().goal)+' · '+fmtPace(Rp)+'/km',raceT,['15 min easy jog + 3 strides before the start','km 1–2: 5 s/km slower than goal — don\'t go out fast','km 3–8: lock onto goal pace','km 9–10: whatever you have left'])]}];
-  const start=parseD(PLAN_START), race=parseD(RC().race), raceMon=weekMon(race);
-  const n=Math.max(1,Math.round((raceMon-start)/6048e5)+1);
-  let idx= n>=6 ? [0,1,2,3,4,5] : n===5?[0,1,2,4,5] : n===4?[0,1,3,5] : n===3?[0,1,5] : n===2?[0,5] : [5];
-  if(n>6){ idx=[0,1]; for(let i=2;i<n-4;i++) idx.push(1); idx.push(2,3,4,5); }
-  return idx.map((ti,w)=>{ const T=tpl[ti], mon=addD(start,w*7); let days=T.days;
-    if(ti===5){ const rd=(race.getDay()+6)%7; days=[1,3,rd-1,rd].filter((d,i,a)=>d>=0&&a.indexOf(d)===i); if(days.length<4) days=[...new Set([1,Math.max(2,rd-1),rd])]; }
-    const ss=T.s.slice(ti===5?4-days.length:0).map((x,i)=>({...x,date:ymd(addD(mon,days[i]))}));
-    if(ti===5){ ss[ss.length-1].date=RC().race; }
-    return {n:w+1,name:T.name,why:T.why,mon:ymd(mon),s:ss.filter(x=>x.date<=RC().race)}; });
+  // Build weeks: Monday weeks whose Sunday is at least 9 days before the race. Then a 9-day taper counted back from race day.
+  const start=parseD(PLAN_START), race=parseD(RC().race), tStart=addD(race,-8);
+  let n=0; while(addD(start,n*7+6)<tStart) n++; n=Math.max(1,Math.min(n,8));
+  const idx= n>=5 ? [0,1,2,3,4] : n===4?[0,1,2,4] : n===3?[0,1,4] : n===2?[0,1] : [0];
+  while(idx.length<n) idx.splice(2,0,1);
+  const out=idx.map((ti,w)=>{ const T=tpl[ti], mon=addD(start,w*7);
+    let ss=T.s.map((x,i)=>({...x,date:ymd(addD(mon,T.days[i]))}));
+    if(ti===4&&n<5) ss=ss.map(x=>x.type==='long'?{...x,min:62,detail:'62 min easy (≈8.5–9 km)'}:x);
+    return {n:w+1,name:T.name,why:T.why,mon:ymd(mon),end:ymd(addD(mon,6)),s:ss.filter(x=>x.date>=ymd(today())||w>0||true)}; });
+  const R6=tpl[5], E2=R6.s;
+  const taper=[
+    {...E2[0],type:'easy',title:'Easy run',min:30,detail:'30 min easy',steps:['Zone 2 only. The hard work is done'],off:-8},
+    {...tpl[4].s[1],title:'Race-pace kms',min:35,detail:'3 × 1 km at 10K pace / 90 s jog',off:-6},
+    {...E2[0],off:-3},
+    {...E2[2],off:-1},
+    {...E2[3],off:0}].map(x=>({...x,date:ymd(addD(race,x.off))}));
+  out.push({n:out.length+1,name:'Race week',why:R6.why,mon:ymd(tStart),end:RC().race,s:taper});
+  // one treadmill run a week, at the gym: the quality session if it falls Mon–Thu, otherwise the first gym-day run
+  const gym=d=>{ const g=parseD(d).getDay(); return g>=1&&g<=4; }, Q=['intervals','tempo','strides'];
+  out.forEach(w=>{ const c=w.s.filter(x=>x.type!=='race'&&gym(x.date)); const pick=c.find(x=>x.type==='intervals'||x.type==='tempo')||c.find(x=>Q.includes(x.type))||c[0]; if(pick){ pick.tm=true; pick.target=tmTarget(pick); } });
+  return out;
 }
+function kmh(sec){ return (3600/sec).toFixed(1); }
+function tmTarget(x){ const E=easyPace(), Rp=racePace(), T=paceZones()[3], Z=hrZones();
+  const easy=`easy ${kmh(E[1])}–${kmh(E[0])} km/h`;
+  const fast= x.type==='intervals'?`reps ${kmh(T.slow)}–${kmh(T.fast)} km/h`: x.type==='tempo'?`reps ${kmh(Rp+5)}–${kmh(Rp-5)} km/h`: x.type==='strides'?'strides ~12 km/h for 20 s':'';
+  return `Treadmill · 1% incline · ${easy}${fast?' · '+fast:''} · ${Z[1].lo}–${Z[1].hi} bpm when easy`; }
 function runOn(date){ return ((S.strava&&S.strava.acts)||[]).filter(a=>a.date===date&&RUNS.includes(a.type)).sort((a,b)=>b.km-a.km)[0]||null; }
 function planStatus(s){ const a=runOn(s.date), m=(S.runDone||{})[s.date]; return a?{done:true,act:a}:m?{done:true}:s.date<ymd(today())?{missed:true}:s.date===ymd(today())?{today:true}:{}; }
 const RTYPE={runwalk:'Run/walk',easy:'Easy',strides:'Easy',long:'Long',intervals:'Threshold',tempo:'Race pace',shake:'Shake-out',race:'Race'};
@@ -911,9 +928,9 @@ function runRow(s,big){
     : `<span style="width:30px;height:30px;border-radius:50%;border:2px solid ${st.today?'var(--volt)':'rgba(20,20,24,.12)'}"></span>`;
   return `<button class="lift" style="width:100%;text-align:left;align-items:center" data-act="rplan" data-date="${s.date}">
     <div style="width:44px;text-align:center"><div style="font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:.08em">${d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</div><div style="font-size:20px;font-weight:600">${d.getDate()}</div></div>
-    <div class="ln" style="flex:1">${esc(s.title)}${s.type==='race'?' 🏁':''}<span>${st.act?`Done · ${st.act.km} km · ${fmtPace(st.act.min*60/st.act.km)}/km${st.act.hr?' · '+st.act.hr+' bpm':''}`:esc(s.detail)}</span></div>${badge}</button>`;
+    <div class="ln" style="flex:1">${esc(s.title)}${s.type==='race'?' 🏁':''}${s.tm?' <small style="font-size:11px;font-weight:700;color:var(--volt);letter-spacing:.06em">TREADMILL</small>':''}<span>${st.act?`Done · ${st.act.km} km · ${fmtPace(st.act.min*60/st.act.km)}/km${st.act.hr?' · '+st.act.hr+' bpm':''}`:esc(s.detail)}</span></div>${badge}</button>`;
 }
-function curPlanWeek(P){ const t=ymd(today()); let w=P.findIndex(x=>x.mon<=t&&ymd(addD(parseD(x.mon),6))>=t); return w<0?(t<P[0].mon?0:P.length-1):w; }
+function curPlanWeek(P){ const t=ymd(today()); let w=P.findIndex((x,i)=>x.mon<=t&&(P[i+1]?P[i+1].mon>t:x.end>=t)); return w<0?(t<P[0].mon?0:P.length-1):w; }
 function nextRun(P){ const t=ymd(today()); for(const w of P) for(const s of w.s) if(s.date>=t&&!planStatus(s).done) return s; return null; }
 function runStats(){
   const acts=((S.strava&&S.strava.acts)||[]).filter(a=>RUNS.includes(a.type)); const from=ymd(addD(today(),-28));
@@ -937,16 +954,16 @@ function renderRunHub(){
       ${[['Goal',fmtTime(c.goal),fmtPace(Rp)+'/km'],['COROS predicts',fmtTime(c.pred10),fmtPace(c.pred10/10)+'/km'],['Your PB',fmtTime(c.pb10),fmtPace(c.pb10/10)+'/km']].map(x=>`<div><div style="font-size:10.5px;letter-spacing:.1em;color:rgba(255,255,255,.5);font-weight:600">${x[0].toUpperCase()}</div><div style="font-size:20px;font-weight:600;margin-top:2px">${x[1]}</div><div style="font-size:11.5px;color:rgba(255,255,255,.55)">${x[2]}</div></div>`).join('')}</div></div>`;
   // next run
   if(nx){ const isT=nx.date===ymd(today()); h+=`<h2>${isT?'Today':'Next run'}<span class="acc">.</span></h2><div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}</div><div style="font-size:28px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}${nx.tm?' · Treadmill':''}</div><div style="font-size:28px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
     <div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(nx.target)}</div></div>
     <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7;color:var(--tx2)">${nx.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-    ${['1','2','3','4'].includes(String((parseD(nx.date).getDay())))&&nx.type!=='race'?`<div class="muted" style="margin-top:10px">Gym day: do this run instead of the 45 min Zone 2 finisher.</div>`:''}
+    ${['1','2','3','4'].includes(String((parseD(nx.date).getDay())))&&nx.type!=='race'?`<div class="muted" style="margin-top:10px">${nx.tm?'At the gym: do this on the treadmill instead of the 45 min Zone 2 finisher. Set your COROS to Indoor Run.':'Gym day: do this run instead of the 45 min Zone 2 finisher.'}</div>`:''}
     <button class="btn p full" style="margin-top:14px" data-act="rplan" data-date="${nx.date}">Mark as done</button>
     <div class="muted" style="margin-top:8px;text-align:center">Or just record it on your COROS. Strava ticks it off.</div></div>`; }
   // this week
   h+=`<h2>This week<span class="acc">.</span></h2><div class="card">${P[cw].s.map(s=>runRow(s)).join('')}</div>`;
   // full plan
-  h+=`<h2>The plan<span class="acc">.</span></h2><div class="sub" style="margin:-4px 0 10px">3 runs a week, building slowly. Easy runs are the plan's backbone. Keep them slow, even if it feels too easy.</div>`;
+  h+=`<h2>The plan<span class="acc">.</span></h2><div class="sub" style="margin:-4px 0 10px">3 runs a week, one of them on the gym treadmill, building slowly. Easy runs are the plan's backbone. Keep them slow, even if it feels too easy.</div>`;
   h+=P.map((w,i)=>{ const mins=w.s.reduce((t,s)=>t+s.min,0), dn=w.s.filter(s=>planStatus(s).done).length; return `<details class="card" style="margin-top:10px;padding:0" ${i===cw?'open':''}><summary style="list-style:none;padding:16px 18px;display:flex;align-items:center;gap:12px;cursor:pointer"><div style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;${i===cw?'background:var(--volt);color:#fff':'background:var(--s2)'}">${w.n}</div><div style="flex:1"><div style="font-weight:600">${esc(w.name)}</div><div class="muted">${parseD(w.mon).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${w.s.length} runs · ${mins} min</div></div><div class="muted">${dn}/${w.s.length}</div></summary><div style="padding:0 18px 12px"><div class="muted" style="margin-bottom:6px">${esc(w.why)}</div>${w.s.map(s=>runRow(s)).join('')}</div></details>`; }).join('');
   // volume chart: planned vs actual min per plan week
   const mx=Math.max(...P.map(w=>w.s.reduce((t,s)=>t+s.min,0)));
