@@ -586,7 +586,7 @@ function renderChrome(){
 }
 function topbar(){
   const w=view.w||cur().w;
-  return `<div class="topbar"><span class="logo">${ICON.logo}</span><div style="display:flex;gap:8px;align-items:center">
+  return `<div class="topbar">${NAV.length&&view.type!=='hq'?`<button class="logo" data-act="navback" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>`:`<span class="logo">${ICON.logo}</span>`}<div style="display:flex;gap:8px;align-items:center">
     <button class="pill" data-act="stchip" aria-label="Steps today, tap to import from Health"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--volt)"><path d="M8 3c-1.7 0-3 2-3 4.5S6 12 6 13.5 7 16 8.5 16 11 14.6 11 12.5 9.7 3 8 3zM16 8c-1.7 0-2.6 4.4-2.6 6.4s1.1 3.6 2.6 3.6 2.5-1.3 2.5-2.5S19.7 12.6 19.7 11 17.7 8 16 8zM6.5 18.5h4M14 21h4"/></svg>${stepsOn(ymd(today()))?stepsOn(ymd(today())).toLocaleString('en-GB'):'Steps'}</button>
     <button class="pill" data-act="weekmenuS" aria-label="Choose week">${weekCount(weekMon())}/${weekGoal()} this week <span style="opacity:.6">▾</span></button>
     <button class="avatar-btn" data-act="profiles" aria-label="Switch profile">${esc((S.name||'?').trim().charAt(0).toUpperCase())}</button></div></div>`;
@@ -1686,14 +1686,14 @@ function afterRender(){ if(view&&view.type==='run') mountRunMap(); }
 function go(v){ if(view&&JSON.stringify(view)!==JSON.stringify(v)){ NAV.push({v:view,y:window.scrollY}); if(NAV.length>30) NAV.shift(); } view=v; render(); window.scrollTo({top:0,behavior:'instant'}); }
 function goBack(){ const p=NAV.pop(); if(!p) return false; view=p.v; render(); window.scrollTo({top:p.y||0,behavior:'instant'}); return true; }
 // swipe from the left edge to go back
-(function(){ let sx=null, sy=0, dx=0, on=false; const M=()=>document.querySelector('main');
+(function(){ let sx=null, sy=0, dx=0, on=false, edge=false; const M=()=>document.querySelector('main');
   const ar=document.createElement('div'); ar.id='backarrow'; ar.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
   ar.style.cssText='position:fixed;z-index:60;left:8px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;opacity:0;transform:translateX(-50px);pointer-events:none;transition:opacity .15s'; document.body.appendChild(ar);
-  document.addEventListener('touchstart',e=>{ if(!NAV.length||document.body.classList.contains('modal-on')) return; const t=e.touches[0]; if(t.clientX>28) return; sx=t.clientX; sy=t.clientY; dx=0; on=false; },{passive:true});
+  document.addEventListener('touchstart',e=>{ if(!NAV.length||document.body.classList.contains('modal-on')) return; const t=e.touches[0]; if(e.target.closest&&e.target.closest('#strip,.lc,.leaflet-container,input,textarea,select,.dock')) return; sx=t.clientX; sy=t.clientY; dx=0; on=false; edge=t.clientX<=50; },{passive:true});
   document.addEventListener('touchmove',e=>{ if(sx==null) return; const t=e.touches[0]; dx=t.clientX-sx; const dy=t.clientY-sy;
-    if(!on){ if(Math.abs(dy)>14&&Math.abs(dy)>dx){ sx=null; return; } if(dx>10) on=true; }
+    if(!on){ if(Math.abs(dy)>12&&Math.abs(dy)>dx*0.8){ sx=null; return; } if(dx>(edge?10:24)) on=true; }
     if(on){ const m=M(), x=Math.max(0,dx); if(m){ m.style.transition='none'; m.style.transform=`translateX(${x*.6}px)`; m.style.opacity=String(1-Math.min(.4,x/600)); } ar.style.opacity=String(Math.min(1,x/90)); ar.style.transform=`translateX(${Math.min(0,x/2-50)}px)`; } },{passive:true});
-  const end=()=>{ if(sx==null) return; const m=M(), ok=on&&dx>80; sx=null; ar.style.opacity='0'; ar.style.transform='translateX(-50px)';
+  const end=()=>{ if(sx==null) return; const m=M(), ok=on&&dx>(edge?70:110); sx=null; ar.style.opacity='0'; ar.style.transform='translateX(-50px)';
     if(m){ m.style.transition='transform .18s ease,opacity .18s'; m.style.transform=''; m.style.opacity=''; }
     if(ok) goBack(); };
   document.addEventListener('touchend',end,{passive:true}); document.addEventListener('touchcancel',end,{passive:true});
@@ -1707,7 +1707,8 @@ document.addEventListener('click',ev=>{
   if(a==='modalBg' && ev.target!==b) return;
   ensureAudio();
   switch(a){
-    case 'hq': go({type:'hq',w:view.w}); say(briefing()); break;
+    case 'navback': goBack(); break;
+    case 'hq': NAV=[]; go({type:'hq',w:view.w}); NAV=[]; say(briefing()); break;
     case 'day': go({type:'day',w:b.dataset.w?+b.dataset.w:view.w,d:+b.dataset.d}); { const d=dayInfo(view.w,view.d); say(isDone(view.w,d.key)?`${d.name}. Secured.`:`${d.name}. ${d.ex.length?d.ex.length+' lifts':''}${d.cardio?(d.ex.length?' + ':'')+cardioLabel(d.cardio):''}.`); } break;
     case 'week': view.w=+b.dataset.w; render(); say(`Week ${view.w}. ${WEEKS[view.w].tag}.`); break;
     case 'voice': S.voice=!S.voice; save(); render(); if(S.voice) say(briefing(),true); else { try{tts&&tts.stop();speechSynthesis.cancel();}catch(e){} } break;
