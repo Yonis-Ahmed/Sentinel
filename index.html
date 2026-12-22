@@ -829,13 +829,13 @@ function lineChart(id,xs,ys,o){
   return `<div class="lc" style="position:relative" data-pts='${JSON.stringify(pts)}'><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;touch-action:pan-y" aria-label="${esc(o.label)}" role="img">${band}${ticks}<path d="${area}" fill="rgba(233,96,58,.10)"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${xt}<line class="lc-x" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#141414" stroke-width="1" opacity="0"/><circle class="lc-d" r="4.5" fill="#e9603a" stroke="#fff" stroke-width="2" opacity="0"/></svg><div class="lc-tip" style="position:absolute;top:0;left:0;pointer-events:none;opacity:0;background:#2b2c2f;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-110%)"></div></div>`;
 }
 function lcMove(ev){
-  const box=ev.target.closest('.lc'); if(!box) return; const svg=box.querySelector('svg'); const r=svg.getBoundingClientRect(); const pts=JSON.parse(box.dataset.pts);
+  const box=ev.target&&ev.target.closest&&ev.target.closest('.lc'); if(!box) return; const svg=box.querySelector('svg'); const r=svg.getBoundingClientRect(); const pts=JSON.parse(box.dataset.pts);
   const cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left; const vx=cx/r.width*340; let best=pts[0]; for(const p of pts){ if(Math.abs(p[0]-vx)<Math.abs(best[0]-vx)) best=p; }
   const xl=box.querySelector('.lc-x'), dot=box.querySelector('.lc-d'), tip=box.querySelector('.lc-tip');
   xl.setAttribute('x1',best[0]); xl.setAttribute('x2',best[0]); xl.setAttribute('opacity','.25'); dot.setAttribute('cx',best[0]); dot.setAttribute('cy',best[1]); dot.setAttribute('opacity','1');
   tip.textContent=best[3]+' · '+best[2]; tip.style.left=(best[0]/340*r.width)+'px'; tip.style.top=(best[1]/150*r.height)+'px'; tip.style.opacity='1';
 }
-function lcOut(ev){ const box=ev.target.closest('.lc'); if(!box) return; box.querySelector('.lc-tip').style.opacity='0'; box.querySelector('.lc-d').setAttribute('opacity','0'); box.querySelector('.lc-x').setAttribute('opacity','0'); }
+function lcOut(ev){ const box=ev.target&&ev.target.closest&&ev.target.closest('.lc'); if(!box) return; box.querySelector('.lc-tip').style.opacity='0'; box.querySelector('.lc-d').setAttribute('opacity','0'); box.querySelector('.lc-x').setAttribute('opacity','0'); }
 let scrT; window.addEventListener('scroll',()=>{ document.body.classList.add('scrolling'); clearTimeout(scrT); scrT=setTimeout(()=>document.body.classList.remove('scrolling'),900); },{passive:true});
 document.addEventListener('pointermove',lcMove); document.addEventListener('pointerleave',lcOut,true); document.addEventListener('touchmove',lcMove,{passive:true}); document.addEventListener('touchend',lcOut,{passive:true});
 
@@ -861,7 +861,7 @@ function renderRun(){
    <h1 style="font-size:28px">${esc(a.name)}<span class="acc">.</span></h1>`;
   const poly=(det&&det.map&&(det.map.polyline||det.map.summary_polyline))||a.poly;
   const mt=(det&&det.moving_time)||a.min*60;
-  h+=`<div class="card" style="margin-top:12px;padding:8px">${poly?mapHTML(poly,340,230):'<div style="height:110px;display:grid;place-items:center;color:var(--tx3);background:var(--s2);border-radius:18px">No GPS route — indoor or treadmill run</div>'}
+  h+=`<div class="card" style="margin-top:12px;padding:8px">${poly?`<div id="runmap" data-poly="${esc(poly)}" style="position:relative">${mapHTML(poly,340,250)}</div>`:'<div style="height:110px;display:grid;place-items:center;color:var(--tx3);background:var(--s2);border-radius:18px">No GPS route — indoor or treadmill run</div>'}
      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 6px 4px">${[['Distance',a.km,'km'],['Pace',fmtPace(pace),'/km'],['Time',fmtDur(mt),''],['Avg HR',a.hr||'–',a.hr?'bpm':'']].map(x=>`<div><div style="font-size:9.5px;letter-spacing:.12em;color:var(--tx3);font-weight:700;text-transform:uppercase">${x[0]}</div><div style="font-size:19px;font-weight:600;letter-spacing:-.4px;margin-top:2px">${x[1]}<small style="font-size:10.5px;color:var(--tx3);font-weight:500"> ${x[2]}</small></div></div>`).join('')}</div></div>`;
   if(!run){ h+=`<div class="card" style="margin-top:12px"><div class="sub">${runErr?'<span style="color:var(--red)">'+esc(runErr)+'</span>':'Loading splits, heart rate and pace from Strava…'}</div></div>`; return h; }
   const stat=(k,v,u,n)=>`<div class="card stat" style="padding:11px 12px;border-radius:18px"><div class="k" style="font-size:9.5px">${k}</div><div class="v" style="font-size:20px;margin-top:4px">${v}<small style="font-size:10.5px">${u||''}</small></div></div>`;
@@ -881,6 +881,16 @@ function renderRun(){
   h+=`<a class="btn full" style="margin-top:16px" href="https://www.strava.com/activities/${a.id}" target="_blank" rel="noopener">Open on Strava</a>`;
   return h;
 }
+let LEAF=null;
+function loadLeaflet(){ if(LEAF) return LEAF; LEAF=new Promise((ok,no)=>{ const c=document.createElement('link'); c.rel='stylesheet'; c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+  const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload=()=>ok(window.L); sc.onerror=()=>{ LEAF=null; no(); }; document.head.appendChild(sc); }); return LEAF; }
+function mountRunMap(){ const el=document.getElementById('runmap'); if(!el||el.dataset.live) return; const pts=decodePoly(el.dataset.poly||''); if(pts.length<2) return;
+  loadLeaflet().then(L=>{ if(!document.body.contains(el)) return; el.dataset.live='1'; const box=document.createElement('div'); box.style.cssText='height:'+el.offsetHeight+'px;border-radius:18px;overflow:hidden;background:#e4e6e9'; el.innerHTML=''; el.appendChild(box);
+    const m=L.map(box,{zoomControl:false,attributionControl:true,dragging:true,tap:true,scrollWheelZoom:false});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(m);
+    L.polyline(pts,{color:'#ffffff',weight:9,opacity:.9}).addTo(m); const line=L.polyline(pts,{color:'#e9603a',weight:5}).addTo(m);
+    L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2fa66a',fillOpacity:1}).addTo(m); L.circleMarker(pts[pts.length-1],{radius:7,color:'#fff',weight:3,fillColor:'#141414',fillOpacity:1}).addTo(m);
+    m.fitBounds(line.getBounds(),{padding:[24,24]}); }).catch(()=>{}); }
 function openRun(id){ runErr=''; go({type:'run',id}); if(!RUNCACHE[id]) loadRun(id).then(()=>{ if(view.type==='run'&&String(view.id)===String(id)) render(); }).catch(e=>{ runErr=String(e.message||e); if(view.type==='run') render(); }); }
 function runThumb(a){ return a.poly?`<div style="width:58px;flex:none">${mapHTML(a.poly,116,116,{thin:true,pad:.12,radius:12})}</div>`:`<div style="width:58px;height:58px;flex:none;border-radius:12px;background:var(--s2);display:grid;place-items:center;color:var(--tx3)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l2-6"/></svg></div>`; }
 function weeklyKmChart(){
@@ -1667,11 +1677,27 @@ function render(){
   m.innerHTML = view.type==='hq' ? renderHQ() : view.type==='fuel' ? renderFuel() : view.type==='workouts' ? renderWorkouts() : view.type==='session' ? renderSession() : view.type==='weekS' ? renderWeekS() : view.type==='run' ? renderRun() : view.type==='runhub' ? renderRunHub() : view.type==='week' ? renderWeek() : view.type==='block' ? renderBlock() : renderDay();
   if(view.type==='hq'){ drawChat(); const vs=$('#vsel'); if(vs) fillVoices(vs); }
   const sb=$('#spkbtn'); if(sb) sb.classList.toggle('on',!!S.voice);
-  tickClock();
+  tickClock(); afterRender();
 }
 
 /* ================= ACTIONS ================= */
-function go(v){ view=v; render(); window.scrollTo({top:0,behavior:'instant'}); }
+let NAV=[];
+function afterRender(){ if(view&&view.type==='run') mountRunMap(); }
+function go(v){ if(view&&JSON.stringify(view)!==JSON.stringify(v)){ NAV.push({v:view,y:window.scrollY}); if(NAV.length>30) NAV.shift(); } view=v; render(); window.scrollTo({top:0,behavior:'instant'}); }
+function goBack(){ const p=NAV.pop(); if(!p) return false; view=p.v; render(); window.scrollTo({top:p.y||0,behavior:'instant'}); return true; }
+// swipe from the left edge to go back
+(function(){ let sx=null, sy=0, dx=0, on=false; const M=()=>document.querySelector('main');
+  const ar=document.createElement('div'); ar.id='backarrow'; ar.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+  ar.style.cssText='position:fixed;z-index:60;left:8px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;opacity:0;transform:translateX(-50px);pointer-events:none;transition:opacity .15s'; document.body.appendChild(ar);
+  document.addEventListener('touchstart',e=>{ if(!NAV.length||document.body.classList.contains('modal-on')) return; const t=e.touches[0]; if(t.clientX>28) return; sx=t.clientX; sy=t.clientY; dx=0; on=false; },{passive:true});
+  document.addEventListener('touchmove',e=>{ if(sx==null) return; const t=e.touches[0]; dx=t.clientX-sx; const dy=t.clientY-sy;
+    if(!on){ if(Math.abs(dy)>14&&Math.abs(dy)>dx){ sx=null; return; } if(dx>10) on=true; }
+    if(on){ const m=M(), x=Math.max(0,dx); if(m){ m.style.transition='none'; m.style.transform=`translateX(${x*.6}px)`; m.style.opacity=String(1-Math.min(.4,x/600)); } ar.style.opacity=String(Math.min(1,x/90)); ar.style.transform=`translateX(${Math.min(0,x/2-50)}px)`; } },{passive:true});
+  const end=()=>{ if(sx==null) return; const m=M(), ok=on&&dx>80; sx=null; ar.style.opacity='0'; ar.style.transform='translateX(-50px)';
+    if(m){ m.style.transition='transform .18s ease,opacity .18s'; m.style.transform=''; m.style.opacity=''; }
+    if(ok) goBack(); };
+  document.addEventListener('touchend',end,{passive:true}); document.addEventListener('touchcancel',end,{passive:true});
+})();
 function setRecord(w,dk,key,s){ const log=getLog(w,dk,true); log.sets[key]=log.sets[key]||[]; log.sets[key][s]=log.sets[key][s]||{}; return log.sets[key][s]; }
 
 const COMPLIMENTS=['Confirmed.','Clean.','Logged.','Good set.','Copy.','Locked in.'];
