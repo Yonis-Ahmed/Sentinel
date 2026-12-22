@@ -586,6 +586,7 @@ function renderHQ(){
   h+=nextWorkoutCard();
   h+=fuelHQCard();
   h+=stepsHQCard();
+  h+=stravaHQCard();
   h+=statusCards();
   h+=`<h2>Body weight</h2><div class="card">
     <div class="grid2"><div class="stat"><div class="k">Current</div><div class="v">${fmtKg(lw)}<small>kg</small></div><div class="n">${lost>=0?'−':'+'}${fmtKg(Math.abs(lost))}kg since start</div></div>
@@ -642,6 +643,117 @@ function chart(){
 document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b||b.dataset.act!=='sentx') return; if(ev.target.closest('#spkbtn')) return;
   const f=$('#sentfloat'); if(f.classList.contains('mini')){ const el=$('#smsg'); if(el&&lastMsg){ el.innerHTML='<span class="who">SENTINEL&gt;</span>'+esc(lastMsg); } popFloat(); } else f.classList.add('mini'); });
 new MutationObserver(()=>{ document.body.classList.toggle('modal-on',$('#modal').classList.contains('on')); document.body.classList.toggle('launching',$('#launch').classList.contains('on')); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+/* ================= STRAVA (COROS syncs to Strava) ================= */
+// app keys live on this phone only; tokens per profile; never in GitHub or backups
+const SAPP='sentinel.strava.app', STOK=id=>'sentinel.strava.tok.'+id;
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function lsSet(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function stravaApp(){ return lsGet(SAPP); }
+function stravaTok(id){ return lsGet(STOK(id||PROF.active)); }
+const REDIRECT=location.origin+location.pathname;
+let stravaBusy=false, stravaMsg='';
+function stravaAuthUrl(){ const a=stravaApp(); return 'https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(a.id)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&redirect_uri='+encodeURIComponent(REDIRECT)+'&state='+encodeURIComponent(PROF.active); }
+async function stravaExchange(code,pid){
+  const a=stravaApp(); if(!a) throw new Error('Add your Client ID and Secret first');
+  const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',body:new URLSearchParams({client_id:a.id,client_secret:a.secret,code:code.trim(),grant_type:'authorization_code'})});
+  const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) throw new Error((j.message||'Strava refused the code')+(j.errors&&j.errors[0]?' ('+j.errors[0].field+' '+j.errors[0].code+')':''));
+  lsSet(STOK(pid||PROF.active),{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,athlete:j.athlete?{name:[j.athlete.firstname,j.athlete.lastname].filter(Boolean).join(' '),id:j.athlete.id}:null});
+}
+async function stravaAccess(){
+  const t=stravaTok(); if(!t) throw new Error('Not connected');
+  if(t.expires_at*1000>Date.now()+120000) return t.access_token;
+  const a=stravaApp(); const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',body:new URLSearchParams({client_id:a.id,client_secret:a.secret,grant_type:'refresh_token',refresh_token:t.refresh_token})});
+  const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) throw new Error('Strava session expired — reconnect');
+  Object.assign(t,{access_token:j.access_token,refresh_token:j.refresh_token||t.refresh_token,expires_at:j.expires_at}); lsSet(STOK(PROF.active),t); return t.access_token;
+}
+const SMAP={Run:'running',TrailRun:'running',VirtualRun:'running',Walk:'walk',Hike:'hike',Ride:'cycling',VirtualRide:'cycling',EBikeRide:'cycling',Swim:'swim',Soccer:'football',Football:'football',Tennis:'tennis',Padel:'padel',Basketball:'basketball',Boxing:'boxing',Workout:'other',HighIntensityIntervalTraining:'hyrox',Crossfit:'hyrox',Yoga:'yoga',Elliptical:'other',Rowing:'other'};
+const RUNS=['Run','TrailRun','VirtualRun'];
+async function stravaSync(manual){
+  if(stravaBusy||!stravaTok()) return; stravaBusy=true; stravaMsg='Syncing…'; if(view.type==='hq') render();
+  try{
+    const tok=await stravaAccess(); const after=Math.floor(Date.now()/1000)-60*864e2;
+    const r=await fetch('https://www.strava.com/api/v3/athlete/activities?per_page=100&after='+after+'&access_token='+encodeURIComponent(tok));
+    if(r.status===401) throw new Error('Strava access was removed — reconnect'); if(r.status===429) throw new Error('Strava rate limit — try in 15 min');
+    if(!r.ok) throw new Error('Strava error '+r.status);
+    const list=await r.json();
+    const acts=list.map(x=>({id:x.id,name:x.name,type:x.sport_type||x.type,date:String(x.start_date_local||x.start_date).slice(0,10),km:Math.round((x.distance||0)/10)/100,min:Math.round((x.moving_time||0)/60),hr:x.average_heartrate?Math.round(x.average_heartrate):null,elev:Math.round(x.total_elevation_gain||0)}));
+    S.strava={acts,last:Date.now()};
+    const added=importStrava(acts);
+    save(); stravaMsg=`Synced · ${acts.length} activities${added?' · '+added+' new':''}`; if(manual) say(`Strava synced. ${added} new.`);
+  }catch(e){ stravaMsg=String(e.message||e); if(manual) say('Strava sync failed.'); }
+  stravaBusy=false; render();
+}
+function importStrava(acts){
+  let added=0; S.acts=S.acts||{};
+  acts.forEach(a=>{
+    if(['WeightTraining'].includes(a.type)) return;
+    const uidS='strava-'+a.id;
+    // a run on a day with a logged session -> ticks that session's cardio
+    if(RUNS.includes(a.type)){
+      const ses=sessList().find(x=>x.date===a.date && (!x.log.cardio||!x.log.cardio.done||x.log.cardio.strava===a.id));
+      if(ses){ if(!(ses.log.cardio&&ses.log.cardio.strava===a.id)){ ses.log.cardio={done:true,min:a.min,km:a.km,strava:a.id,hr:a.hr};
+          const key='cardio-'+sKey(a.date,ses.wid); S.acts[a.date]=(S.acts[a.date]||[]).filter(x=>x.uid!==key&&x.uid!==uidS).concat([{uid:key,act:'running',min:a.min,int:a.hr&&a.hr>=160?'hard':a.hr&&a.hr>=146?'moderate':'easy',km:a.km,note:'Strava · '+a.name,kcal:actKcal('running',a.min,a.hr&&a.hr>=160?'hard':'easy'),strava:a.id}]); added++; }
+        return; }
+    }
+    if((S.acts[a.date]||[]).some(x=>x.uid===uidS||x.strava===a.id)) return;
+    const act=SMAP[a.type]||'other', int=a.hr?(a.hr>=160?'hard':a.hr>=146?'moderate':'easy'):'moderate';
+    (S.acts[a.date]=S.acts[a.date]||[]).push({uid:uidS,act,min:a.min,int,km:a.km||null,note:'Strava · '+a.name,kcal:actKcal(act,a.min,int),strava:a.id}); added++;
+  });
+  return added;
+}
+function stravaHQCard(){
+  const app=stravaApp(), tok=stravaTok();
+  const head=`<h2>Strava<span class="acc">.</span></h2>`;
+  if(!app) return head+`<div class="card"><div class="sub">Connect Strava to pull in runs, rides and football — your COROS syncs there automatically. Paste the two values from strava.com/settings/api. They stay on this phone only.</div>
+    <input class="inp" id="sv-id" style="margin-top:12px" placeholder="Client ID" inputmode="numeric" autocomplete="off">
+    <input class="inp" id="sv-secret" style="margin-top:8px" type="password" placeholder="Client Secret" autocomplete="off">
+    <button class="btn p full" style="margin-top:12px" data-act="svsave">Save &amp; connect</button><div class="muted" id="sv-msg" style="margin-top:8px"></div></div>`;
+  if(!tok) return head+`<div class="card"><div class="sub">Keys saved. Tap connect, approve on Strava, and you'll come back here.</div>
+    <button class="btn p full" style="margin-top:12px" data-act="svconnect">Connect Strava</button>
+    <div class="muted" style="margin-top:14px">Landed in Safari with a code instead? Paste it here:</div>
+    <div class="weighrow"><input class="inp" id="sv-code" placeholder="Paste Strava code" autocomplete="off"><button class="btn" data-act="svcode">Use</button></div>
+    <div class="muted" id="sv-msg" style="margin-top:8px">${esc(stravaMsg)}</div>
+    <button class="muted" style="margin-top:8px" data-act="svreset">Change keys</button></div>`;
+  const acts=(S.strava&&S.strava.acts)||[]; const mon=ymd(weekMon()); const wk=acts.filter(a=>a.date>=mon);
+  const runs=wk.filter(a=>RUNS.includes(a.type)); const km=runs.reduce((t,a)=>t+a.km,0), mins=wk.reduce((t,a)=>t+a.min,0);
+  const last=acts.slice().sort((a,b)=>a.date<b.date?1:-1)[0];
+  return head+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="kicker">Connected${tok.athlete&&tok.athlete.name?' · '+esc(tok.athlete.name):''}</div><button class="btn sm" data-act="svsync" ${stravaBusy?'disabled':''}>${stravaBusy?'Syncing…':'Sync now'}</button></div>
+   <div class="grid3" style="margin-top:12px"><div class="stat"><div class="k">Run km</div><div class="v">${fmtKg(Math.round(km*10)/10)}</div><div class="n">this week</div></div>
+   <div class="stat"><div class="k">Runs</div><div class="v">${runs.length}</div><div class="n">this week</div></div>
+   <div class="stat"><div class="k">Active</div><div class="v">${mins}<small>min</small></div><div class="n">all sports</div></div></div>
+   ${last?`<div class="lift" style="margin-top:10px"><div class="ln">${esc(last.name)}<span>${parseD(last.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${last.type}${last.km?' · '+last.km+' km':''} · ${last.min} min${last.hr?' · '+last.hr+' bpm':''}</span></div></div>`:''}
+   <div class="muted" style="margin-top:8px">${esc(stravaMsg||(S.strava&&S.strava.last?'Last sync '+new Date(S.strava.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''))} · Runs on a gym day tick off that session's run.</div>
+   <button class="muted" style="margin-top:8px" data-act="svdisc">Disconnect</button></div>`;
+}
+/* returning from Strava with ?code= */
+function handleStravaReturn(){
+  const q=new URLSearchParams(location.search); const code=q.get('code'), err=q.get('error'); if(!code&&!err) return false;
+  history.replaceState(null,'',location.pathname);
+  if(err){ stravaMsg='Strava: access not granted.'; return false; }
+  const pid=q.get('state')||PROF.active;
+  if(stravaApp()){ stravaExchange(code,pid).then(()=>{ stravaMsg='Connected!'; if(pid===PROF.active) stravaSync(true); }).catch(e=>{ stravaMsg=String(e.message||e); render(); }); return false; }
+  // opened in Safari (separate storage): show the code to copy into the home-screen app
+  const L=$('#launch'); L.classList.add('on');
+  L.innerHTML=`<div class="inner" style="justify-content:center;text-align:center;gap:14px"><div class="kicker" style="color:var(--volt)">Strava approved</div>
+   <div style="font-size:32px;font-weight:600;letter-spacing:-1px;line-height:1.1">One last step<span style="color:var(--volt)">.</span></div>
+   <div class="sub">iPhone opened this in Safari. Copy the code, open SENTINEL from your Home Screen → HQ → Strava, and paste it.</div>
+   <div class="card" style="font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;user-select:all">${esc(code)}</div>
+   <button class="btn p full" id="sv-copy">Copy code</button><div class="muted">Codes expire after a few minutes.</div></div>`;
+  document.getElementById('sv-copy').onclick=()=>{ try{ navigator.clipboard.writeText(code).then(()=>{ document.getElementById('sv-copy').textContent='Copied ✓'; }); }catch(e){} };
+  return true;
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]'); if(!b) return;
+  switch(b.dataset.act){
+    case 'svsave': { const id=($('#sv-id').value||'').trim(), sec=($('#sv-secret').value||'').trim(); if(!/^\d{3,10}$/.test(id)||sec.length<20){ $('#sv-msg').textContent='Check both values — Client ID is a number, the Secret is a long code.'; break; } lsSet(SAPP,{id,secret:sec}); location.href=stravaAuthUrl(); } break;
+    case 'svconnect': location.href=stravaAuthUrl(); break;
+    case 'svcode': { const c=($('#sv-code').value||'').trim().replace(/^.*code=([^&]+).*$/,'$1'); if(!c) break; stravaMsg='Connecting…'; render(); stravaExchange(c).then(()=>{ stravaMsg='Connected!'; stravaSync(true); }).catch(e=>{ stravaMsg=String(e.message||e); render(); }); } break;
+    case 'svsync': stravaSync(true); break;
+    case 'svdisc': lsSet(STOK(PROF.active),null); stravaMsg=''; render(); say('Strava disconnected.'); break;
+    case 'svreset': lsSet(SAPP,null); stravaMsg=''; render(); break;
+  }
+});
+
 /* ================= STEPS ================= */
 function stepGoal(){ return S.stepGoal||10000; }
 function stepsOn(d){ return ((S.steps||{})[d])||0; }
@@ -2164,6 +2276,7 @@ async function finishSetup(code){
 }
 function closeLaunch(){ const L=$('#launch'); if(!L.classList.contains('on')) return; L.classList.add('fadeout'); setTimeout(()=>{ L.classList.remove('on','fadeout'); L.innerHTML=''; },450); }
 function enterProfile(id){
+  setTimeout(()=>{ if(stravaTok() && (!S.strava||Date.now()-(S.strava.last||0)>30*60000)) stravaSync(false); },1500);
   if(id!==PROF.active){ switchProfile(id); }
   else { view={type:'hq',w:cur().w}; render(); window.scrollTo({top:0}); setTimeout(()=>say(briefing()),500); }
   closeLaunch();
@@ -2214,7 +2327,7 @@ document.addEventListener('click',ev=>{
 lastMsg=briefing();
 render();
 migrateSessions();
-showWelcome();
+if(!handleStravaReturn()) showWelcome();
 applyPlan();
 
 (async()=>{
