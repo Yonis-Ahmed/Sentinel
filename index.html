@@ -1682,7 +1682,7 @@ function render(){
 }
 
 /* ================= ACTIONS ================= */
-const BUILD='2026-12-22 23:35';
+const BUILD='2026-12-22 23:50';
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){ const safe=!view||['hq','workouts','runhub','fuel','run'].includes(view.type); if(safe||document.getElementById('launch').classList.contains('on')) location.reload(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); }); setTimeout(checkUpdate,1500);
@@ -2178,8 +2178,8 @@ function macroBar(lbl,val,tgt,col){ const p=Math.min(100,val/tgt*100); return `<
 function itemRow(it,mode){
   return `<div class="lift" style="align-items:flex-start">
     <div class="ln">${esc(it.name)}${it.unknown?' <span style="color:var(--red);display:inline;font-size:11px;font-weight:600">· NEEDS VALUES</span>':''}
-      <span>${esc(it.amount)}${it.g && !/^\d+(\.\d+)?(g|ml)$/.test(it.amount)?` · ${it.g}${/ml|milk|juice|coffee|latte|tea|coke|water/i.test(it.name+it.amount)?'ml':'g'}`:''}${it.brand?' · '+esc(it.brand):''}${it.src==='my'?' · <b style="color:var(--volt)">my food</b>':''}${it.src==='ai'?' · <b style="color:var(--lav)">AI</b>':''}${it.low?' · <b style="color:var(--amber)">rough estimate</b>':''}</span>
-      <span>P ${r0(it.p)}g · C ${r0(it.c)}g · F ${r0(it.f)}g</span></div>
+      <span>${esc(it.amount)}${it.g && !/^\d+(\.\d+)?(g|ml)$/.test(it.amount)?` · ${it.g}${/ml|milk|juice|coffee|latte|tea|coke|water/i.test(it.name+it.amount)?'ml':'g'}`:''}${it.brand?' · '+esc(it.brand):''}${it.src==='my'?' · <b style="color:var(--volt)">my food</b>':''}${it.src==='ai'&&!it.db?' · <b style="color:var(--tx3)">AI estimate</b>':''}${it.db?` · <b style="color:#2fa66a">✓ ${esc(it.db)}</b>`:''}${it.checking?' · <span style="color:var(--tx3)">checking database…</span>':''}${it.low?' · <b style="color:var(--amber)">rough estimate</b>':''}</span>
+      <span>P ${r0(it.p)}g · C ${r0(it.c)}g · F ${r0(it.f)}g</span>${it.dbLabel?`<span style="font-size:11px">Matched to: ${esc(it.dbLabel)}</span>`:''}</div>
     <div style="text-align:right"><div style="font-weight:700;font-size:16px">${r0(it.kcal)}<span style="font-size:11px;color:var(--tx3);font-weight:500"> kcal</span></div>
       <div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end"><button class="btn sm" style="height:32px;padding:0 12px" data-act="f-edit" data-mode="${mode}" data-id="${it.id}">Edit</button><button class="btn sm" style="height:32px;width:32px;padding:0" data-act="f-del" data-mode="${mode}" data-id="${it.id}" aria-label="Remove">✕</button></div></div></div>`;
 }
@@ -2214,7 +2214,7 @@ function renderFuel(){
       <div style="margin-top:6px">${draft.items.length?draft.items.map(it=>itemRow(it,'draft')).join(''):'<div class="sub">I couldn\'t pick out any foods. Try naming each item with an amount.</div>'}</div>
       <button class="btn sm" style="margin-top:10px" data-act="f-add" data-mode="draft">+ Add item</button>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-weight:700">${r0(dt2.kcal)} kcal <span style="font-weight:500;color:var(--tx2);font-size:13px">· P ${r0(dt2.p)}g · C ${r0(dt2.c)}g · F ${r0(dt2.f)}g</span></div></div>
-      <div class="muted" style="margin-top:6px">${draft.items.some(i=>i.src==='ai')?'Heard and estimated by AI.':'Values are typical UK figures.'} If something's off, tap Edit, match it to the label and tick "Remember" so it's exact next time.</div>
+      <div class="muted" style="margin-top:6px">${draft.items.some(i=>i.db)?`✓ ${draft.items.filter(i=>i.db).length} of ${draft.items.length} matched to a food database (Open Food Facts for UK products, USDA for plain foods).${draft.items.some(i=>!i.db)?' The rest are AI estimates.':''}`:draft.items.some(i=>i.src==='ai')?'Heard and estimated by AI.':'Values are typical UK figures.'} If something's off, tap Edit, match it to the label and tick "Remember" so it's exact next time.</div>
       <div class="grid2" style="margin-top:12px"><button class="btn" data-act="f-cancel">Discard</button><button class="btn p" data-act="f-log" ${draft.items.length?'':'disabled'}>Log it ✓</button></div></div>`;
   }
   // log
@@ -2369,7 +2369,8 @@ async function aiFood({audio,text}){
 Then split it into individual food/drink items and estimate nutrition using typical UK values for the stated brand/shop if known.
 Rules: use the exact quantities he said; convert to grams/ml; treat 'a plate', 'a bowl', 'a handful' as typical UK amounts; split mixed dishes into their main parts only if he lists them, otherwise log the dish as one item (e.g. 'chicken biryani, 1 plate ≈ 400g'); cooking oil/butter counts as its own item; if he gives no amount, assume a normal UK portion; never invent foods he didn't mention.
 ${mine?'His saved foods — if he mentions one of these, use these exact values scaled to the amount:\n'+mine:''}
-Return ONLY JSON: {"transcript": string, "meal": "Breakfast"|"Lunch"|"Snack"|"Dinner"|null, "items":[{"name": string, "brand": string, "amount": string (as he said it, e.g. "3 medium"), "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number, "confidence": "high"|"medium"|"low"}]}`;
+Return ONLY JSON: {"transcript": string, "meal": "Breakfast"|"Lunch"|"Snack"|"Dinner"|null, "items":[{"name": string, "brand": string, "amount": string (as he said it, e.g. "3 medium"), "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number, "confidence": "high"|"medium"|"low", "search": string (short food-database search term in English, e.g. "egg whole raw", "white rice cooked", "Tesco wholemeal wrap"), "branded": boolean (true only if he named a brand or shop)}]}
+For home-cooked mixed dishes he describes (e.g. "chicken and rice with peppers"), list each ingredient as its own item so each can be matched to a food database.`;
   const parts=[{text:prompt}]; if(audio) parts.push({inlineData:{mimeType:'audio/wav',data:audio}}); else parts.push({text:'He typed: '+text});
   let last='';
   for(const m of [...new Set([S.gtext||'gemini-flash-latest','gemini-flash-latest','gemini-2.5-flash','gemini-3-flash-preview','gemini-2.5-flash-lite'])]){
@@ -2386,12 +2387,49 @@ function applyAI(res){
   decoding=false;
   const items=(res.items||[]).map(x=>{ const g=Math.max(0,+x.grams||0); const it={id:uid(),name:cap(String(x.name||'Food')),brand:String(x.brand||''),amount:String(x.amount||'1'),g:r0(g),count:parseFloat(x.amount)||1,kcal:r0(+x.kcal||0),p:r1(+x.protein||0),c:r1(+x.carbs||0),f:r1(+x.fat||0),src:'ai',unknown:!(+x.kcal>0),low:x.confidence==='low'};
     if(g>0){ it.k100=it.kcal/g*100; it.p100=it.p/g*100; it.c100=it.c/g*100; it.f100=it.f/g*100; } else { it.k100=it.p100=it.c100=it.f100=0; }
+    it.search=String(x.search||x.name||''); it.branded=!!x.branded; if(it.src==='ai'&&g>0) it.checking=true;
     return it; });
   const txt=String(res.transcript||($('#ftext')&&$('#ftext').value)||'');
   draft={items, meal: res.meal||mealNow(), text: txt};
+  verifyItems(draft);
   render(); setTimeout(()=>{ const d=$('#draftcard'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'}); },60);
   const t=totals(items); const low=items.filter(i=>i.low).length;
   say(items.length?`${items.length} items. ${r0(t.kcal)} kcal.${low?' Check flagged.':''}`:'No foods found.');
+}
+/* ---- match AI items to real food databases ---- */
+const FDC_KEY=()=>{ try{ return localStorage.getItem('sentinel.fdckey')||'DEMO_KEY'; }catch(e){ return 'DEMO_KEY'; } };
+const DBCACHE={};
+function toks(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!['the','and','with','from','raw','fresh','tesco','asda','lidl','aldi','sainsbury','sainsburys','morrisons','waitrose','coop','iceland','pack'].includes(w)); }
+function overlap(a,b){ const A=toks(a), B=new Set(toks(b)); if(!A.length) return 0; return A.filter(w=>B.has(w)||[...B].some(x=>x.startsWith(w)||w.startsWith(x))).length/A.length; }
+async function offLookup(it){
+  const q=[it.brand,it.search||it.name].filter(Boolean).join(' ');
+  const u='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&json=1&page_size=12&countries_tags_en=united-kingdom&fields=product_name,brands,nutriments,code';
+  const r=await fetch(u); if(!r.ok) throw new Error('off '+r.status); const j=await r.json();
+  const c=(j.products||[]).map(p=>{ const n=p.nutriments||{}; const k=+n['energy-kcal_100g']||(+n['energy_100g']?n['energy_100g']/4.184:0); return {name:p.product_name||'',brand:(p.brands||'').split(',')[0],k,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0}; })
+    .filter(x=>x.name&&x.k>0).map(x=>({...x,score:overlap(it.search||it.name,x.name+' '+x.brand)+(it.brand&&overlap(it.brand,x.brand)>0?.3:0)})).sort((a,b)=>b.score-a.score);
+  return c[0]&&c[0].score>=.5?{...c[0],src:'Open Food Facts',label:[c[0].brand,c[0].name].filter(Boolean).join(' ')}:null;
+}
+async function fdcLookup(it){
+  const u='https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+FDC_KEY()+'&pageSize=8&dataType=Foundation,SR%20Legacy&query='+encodeURIComponent(it.search||it.name);
+  const r=await fetch(u); if(!r.ok) throw new Error('fdc '+r.status); const j=await r.json();
+  const get=(f,ids)=>{ const n=(f.foodNutrients||[]).find(x=>ids.includes(x.nutrientId)||ids.includes(+x.nutrientNumber)); return n?+n.value:0; };
+  const c=(j.foods||[]).map(f=>({name:f.description||'',k:get(f,[1008,208])||get(f,[2047,2048]),p:get(f,[1003,203]),c:get(f,[1005,205]),f:get(f,[1004,204])})).filter(x=>x.k>0)
+    .map(x=>({...x,score:overlap(it.search||it.name,x.name)})).sort((a,b)=>b.score-a.score);
+  return c[0]&&c[0].score>=.5?{...c[0],src:'USDA',label:c[0].name.toLowerCase()}:null;
+}
+async function lookupFood(it){
+  const key=(it.branded?'b:':'g:')+(it.brand||'')+'|'+(it.search||it.name).toLowerCase(); if(key in DBCACHE) return DBCACHE[key];
+  let m=null; const order=it.branded?[offLookup,fdcLookup]:[fdcLookup,offLookup];
+  for(const fn of order){ try{ m=await fn(it); }catch(e){ m=null; } if(m) break; }
+  DBCACHE[key]=m; return m;
+}
+async function verifyItems(d){
+  await Promise.all(d.items.filter(it=>it.checking).map(async it=>{
+    const m=await lookupFood(it); it.checking=false;
+    if(m){ const aiK=it.k100||0; const off=aiK>0&&(m.k>aiK*2.5||m.k<aiK/2.5);  // wildly different → keep AI, mark rough
+      if(!off){ const g=it.g; it.k100=m.k; it.p100=m.p; it.c100=m.c; it.f100=m.f; it.kcal=r0(m.k*g/100); it.p=r1(m.p*g/100); it.c=r1(m.c*g/100); it.f=r1(m.f*g/100); it.db=m.src; it.dbLabel=m.label; it.low=false; } }
+    if(draft===d&&view.type==='fuel'){ const keep=$('#ftext')?$('#ftext').value:''; render(); const t=$('#ftext'); if(t) t.value=keep; }
+  }));
 }
 function draftFromText(txt){
   if(gkey()){ decoding=true; micUI(); aiFood({text:txt}).then(res=>{ if(!res.transcript) res.transcript=txt; applyAI(res); }).catch(e=>{ decoding=false; localDraft(txt); say('AI offline. Used built-in.'); setTimeout(()=>{ const el=$('#fhint'); if(el) el.innerHTML='<b style="color:#ff8a8a">AI unavailable — '+esc(aiErrText(e))+'.</b> Used the built-in breakdown instead.'; },80); }); return; }
