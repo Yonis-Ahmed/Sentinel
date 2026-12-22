@@ -257,6 +257,8 @@ const EX = {
   farmer:{n:"Farmer's Carry",t:'carry',inc:2,cue:'Tall posture, crushing grip, short quick steps. 40m per set, weight per hand.'},
   plank:{n:'Plank',t:'time',inc:5,cue:'Squeeze glutes and quads, ribs down, breathe. Target is seconds per set.'},
   knee:{n:'Hanging Knee Raise',t:'bw',inc:0,cue:'No swinging. Curl the pelvis up, lower for 2 seconds.'},
+  benchH:{n:'Bench Press · heavy',t:'bb',inc:2.5,g:'Chest',cue:'Heavy 5s. Full 3 min rest. Pause on the chest, drive up, same bar path every rep.'},
+  cgbench:{n:'Close-Grip Bench',t:'bb',inc:2.5,g:'Arms',cue:'Hands shoulder-width, elbows tucked, touch lower chest. All triceps.'},
   curl:{n:'DB Bicep Curl',t:'db',inc:1,g:'Arms',cue:'Elbows pinned, no swinging. Squeeze at the top, 2 seconds down.'},
   hammer:{n:'Hammer Curl',t:'db',inc:1,g:'Arms',cue:'Thumbs up, elbows still. Control the lowering.'},
   pushdown:{n:'Tricep Pushdown',t:'mc',inc:2.5,g:'Arms',cue:'Elbows tucked to your sides, full lockout, slow return.'},
@@ -281,7 +283,7 @@ const EX = {
   bike:{n:'Assault Bike',t:'time',inc:5,g:'Conditioning',cue:'Push and pull together. Seconds per set.'},
   wallball:{n:'Wall Balls',t:'bw',inc:0,g:'Conditioning',cue:'Full squat, drive and throw to the target.'},
 };
-const START = {squat:80,bench:65,row:60,rdl:80,deadlift:110,ohp:42.5,pulldown:60,lunge:16,legpress:140,incline:24,cablerow:55,hipthrust:90,lateral:10,bss:14,farmer:30,plank:45,knee:0,
+const START = {benchH:70,cgbench:52.5,squat:80,bench:65,row:60,rdl:80,deadlift:110,ohp:42.5,pulldown:60,lunge:16,legpress:140,incline:24,cablerow:55,hipthrust:90,lateral:10,bss:14,farmer:30,plank:45,knee:0,
   curl:12,hammer:12,pushdown:25,skull:25,legext:45,legcurl:40,calf:60,goblet:20,facepull:20,shrug:26,pullup:0,arnold:14,cablefly:15,dips:0,pushup:0,abwheel:0,russian:0,deadbug:0,kbswing:20,skierg:60,rowerg:60,bike:45,wallball:0};
 // [id, sets, repLow, repHigh, restSec]
 const DAYS = [
@@ -311,6 +313,7 @@ const COOL = [
   ['Doorway pec stretch','30s per side'],
   ["Child's pose + slow breathing",'60s — 4s in, 6s out'],
 ];
+function mergeW(saved){ saved=saved||{}; const w=Object.assign({...START},saved); if(saved.bench!=null){ if(saved.benchH==null) w.benchH=roundTo(saved.bench*1.05,2.5); if(saved.cgbench==null) w.cgbench=roundTo(saved.bench*0.8,2.5); } return w; }
 const GOAL = {start:95, target:81, by:'2027-06-30'};
 const NUMW = 5;
 const STANDALONE = !(window.claude && window.claude.use);
@@ -336,7 +339,7 @@ function fresh(){
   return {v:1, name:'Yonis', goal:{start:95,target:81,by:'2027-06-30'}, startDate:'2026-11-16', weights:{...START}, logs:{}, weighins:[{d:'2026-11-16',kg:95}], voice:false, updatedAt:0, food:{}, myFoods:{}, water:{}, nutri:{kcal:2200,p:160,f:70,c:220,water:3000}};
 }
 let S = fresh();
-try{ const raw = localStorage.getItem(LSKEY); if(raw){ S = Object.assign(fresh(), JSON.parse(raw)); S.weights = Object.assign({...START}, S.weights||{}); } }catch(e){}
+try{ const raw = localStorage.getItem(LSKEY); if(raw){ S = Object.assign(fresh(), JSON.parse(raw)); S.weights = mergeW(S.weights); } }catch(e){}
 
 let cloudUid=null; function cloudPath(){ return 'data/users/'+cloudUid+'/sentinel'+(PROF.active==='main'?'':'_'+PROF.active); }
 let db=null, docRef=null, writing=false, pending=false, saveT=null;
@@ -376,7 +379,7 @@ async function syncCloud(){
     if(snap.exists){
       const r = JSON.parse(JSON.stringify(snap.data()));
       if((r.updatedAt||0) > (S.updatedAt||0)){
-        S = Object.assign(fresh(), r); S.weights = Object.assign({...START}, S.weights||{});
+        S = Object.assign(fresh(), r); S.weights = mergeW(S.weights);
         try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){}
         render();
       } else if((S.updatedAt||0) > (r.updatedAt||0)) { await pushRemote(); }
@@ -512,13 +515,14 @@ function fillVoices(sel){
 function briefing(){
   const c=cur(); const kgLeft=(latestWeight()-G().target).toFixed(1);
   if(c.before) return `Standing by. Starts ${parseD(S.startDate).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}.`;
-  if(c.after) return `Phase one done. ${doneCount()}/20.`;
+  if(c.after) return `Block done. ${doneCount()}/20. Start the next one.`;
   if(c.di<0) return `Rest day. ${DAYS.filter(d=>isDone(c.w,d.key)).length}/4 this week.`;
-  const d=DAYS[c.di];
+  const d=dayInfo(c.w,c.di);
   if(isDone(c.w,d.key)) return `Day secured. Streak ${streak()}.`;
+  if(!d.ex.length) return `${d.name}. ${cardioLabel(d.cardio)}. Cleared.`;
   const lead=d.ex[0]; const W=WEEKS[c.w];
   const reps=lead[2]===lead[3]?lead[2]:lead[2]+'–'+lead[3];
-  return `${d.name}. ${EX[lead[0]].n}, ${fmtKg(workW(c.w,lead[0]))}kg. Cleared.`;
+  return `${d.name}. ${EX[lead[0]].n}, ${fmtKg(workW(c.w,lead[0]))}kg.${d.cardio?' Then '+cardioLabel(d.cardio)+'.':''} Cleared.`;
 }
 
 /* ================= VIEW STATE ================= */
@@ -566,7 +570,7 @@ function strip(){
   let h='<div class="strip" id="strip">';
   DAYS.forEach((d,i)=>{
     const on=view.type==='day'&&view.d===i, isToday=c.w===w&&c.di===i, done=isDone(w,d.key), missed=!done&&sessionDate(w,i)<today();
-    h+=`<button class="sday ${on?'on':''} ${isToday&&!on?'today':''}" data-act="day" data-d="${i}" aria-label="${d.full} ${d.name}">${d.dow}<b>${sessionDate(w,i).getDate()}</b>${done?'<i class="done"></i>':missed?'<i class="miss"></i>':''}</button>`;
+    h+=`<button class="sday ${on?'on':''} ${isToday&&!on?'today':''}" data-act="day" data-d="${i}" aria-label="${d.full} ${dayInfo(w,i).name}">${d.dow}<b>${sessionDate(w,i).getDate()}</b>${done?'<i class="done"></i>':missed?'<i class="miss"></i>':''}</button>`;
   });
   return h+'</div>';
 }
@@ -588,7 +592,7 @@ function renderHQ(){
   h+=`<div class="kicker">Headquarters</div><h1>${greet()},<br>${esc(S.name)}<span class="acc">.</span></h1>
   <div class="sub">Full-body strength · 4 × 60 min lunchtime sessions · Mon–Thu</div>`;
   if(nextIdx>=0 && !c.after){
-    const d=DAYS[nextIdx];
+    const d=dayInfo(c.w,nextIdx);
     h+=`<div class="card" style="margin-top:16px;box-shadow:0 10px 30px rgba(200,245,106,.18)"><div class="kicker">${nextIdx===c.di?'Today':'Next up'} · ${d.full}</div>
     <div style="font-family:var(--head);font-weight:700;font-size:26px;margin-top:4px">${d.name}</div>
     <div class="sub">${d.focus} · Week ${c.w} ${WEEKS[c.w].tag}</div>
@@ -724,8 +728,89 @@ document.addEventListener('click',ev=>{
   }
 });
 
+/* ================= SESSION TEMPLATES (change workout) ================= */
+const TEMPLATES={
+  chest:{name:'Chest & Triceps',focus:'Bench · Dips · Triceps',note:'Heavy day. Bench 5×5 is the priority — full rest, perfect reps. Then chase the pump on triceps.',ex:[['benchH',5,5,5,180],['incline',4,6,8,120],['dips',3,6,10,90],['cgbench',3,6,8,120],['skull',3,8,10,75],['pushdown',3,10,12,60]]},
+  back:{name:'Back & Biceps',focus:'Deadlift · Pull-ups · Curls',note:'Pull day. Deadlift first while fresh, then volume on the lats and arms.',ex:[['deadlift',3,5,5,180],['pullup',4,6,10,120],['row',4,6,8,120],['cablerow',3,10,12,75],['curl',3,8,12,60],['hammer',3,10,12,60]]},
+  legs:{name:'Legs',focus:'Squat · RDL · Single-leg',note:'Leg day. Squat heavy and clean, then build the posterior chain.',ex:[['squat',5,5,5,180],['rdl',3,8,10,120],['legpress',3,10,12,90],['bss',3,8,10,75],['legcurl',3,10,12,60],['calf',4,12,15,45]]},
+  shoulders:{name:'Shoulders & Core',focus:'Press · Raises · Abs',note:'Press heavy, then high-rep delts and a hard core finisher.',ex:[['ohp',5,5,5,150],['arnold',3,8,10,90],['lateral',4,12,15,45],['facepull',3,12,15,45],['abwheel',3,8,12,45],['russian',3,16,20,45]]},
+  cardio:{name:'Cardio',focus:'Run · Engine · Recover',note:'Engine day. Keep it controlled — this builds the base for everything else.',ex:[]},
+};
+const CARDIO={ z2:{name:'Zone 2 run',cue:'Conversational pace — you can talk in full sentences. Nose-breathe if you can. Roughly 60–70% of max heart rate. Slow down rather than drift above it.'},
+  easy:{name:'Easy run',cue:'Relaxed recovery pace. Finish feeling fresher than you started.'},
+  int:{name:'Intervals 6 × 800m',cue:'800m hard (about 5k effort), 90 seconds easy walk/jog between. 10 min easy warm-up and cool-down included.'} };
+const CARDIO_OPTS=[['none','No cardio'],['z2-30','Zone 2 run · 30 min'],['z2-45','Zone 2 run · 45 min'],['z2-60','Zone 2 run · 60 min'],['easy-20','Easy run · 20 min'],['int-40','Intervals 6×800m · 40 min']];
+function planDay(dk){ return ((S.planDays||{})[dk])||null; }
+function dayOv(w,i){ const dk=ymd(sessionDate(w,i)); return ((S.override||{})[dk]) || planDay(dk); }
+function dayInfo(w,i){
+  const base=DAYS[i], ov=dayOv(w,i); if(!ov) return base;
+  const T=ov.tpl&&ov.tpl!=='plan'?TEMPLATES[ov.tpl]:null;
+  return Object.assign({},base, T?{name:T.name,focus:T.focus,ex:T.ex,note:T.note,custom:true}:{}, {cardio:ov.cardio||null});
+}
+function cardioLabel(c){ if(!c) return ''; return (CARDIO[c.type]||{name:'Cardio'}).name+' · '+c.min+' min'; }
+function openChangeWorkout(){
+  const w=view.w,i=view.d, dk=ymd(sessionDate(w,i)), ov=dayOv(w,i)||{}, cur_t=ov.tpl||'plan', cur_c=ov.cardio?ov.cardio.type+'-'+ov.cardio.min:'none';
+  const tpls=[['plan','Programme · '+DAYS[i].name]].concat(Object.entries(TEMPLATES).map(([k,t])=>[k,t.name+(k==='cardio'?' only':'')+(['chest','legs'].includes(k)?' · heavy':'')]));
+  $('#sheet').innerHTML=`<div class="kicker">${sessionDate(w,i).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Change workout<span style="color:var(--volt)">.</span></div>
+   <label style="display:block;margin-top:14px"><div class="muted" style="margin-bottom:5px">Strength</div><select class="inp" id="cw-t">${tpls.map(([k,n])=>`<option value="${k}" ${k===cur_t?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Add cardio</div><select class="inp" id="cw-c">${CARDIO_OPTS.map(([k,n])=>`<option value="${k}" ${k===cur_c?'selected':''}>${n}</option>`).join('')}</select></label>
+   <div class="muted" style="margin-top:10px">Only changes this date. Weights carry over and still go up when you hit your reps.</div>
+   <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="cwsave">Set workout</button></div>`;
+  $('#modal').classList.add('on');
+}
+function saveChangeWorkout(){
+  const w=view.w,i=view.d, dk=ymd(sessionDate(w,i)), t=$('#cw-t').value, c=$('#cw-c').value;
+  const cardio = c==='none'?null:{type:c.split('-')[0],min:+c.split('-')[1]};
+  S.override=S.override||{}; S.override[dk]={tpl:t,cardio};
+  save(); closeModal(); render(); const d=dayInfo(w,i); say(`${d.name}${cardio?' plus '+cardioLabel(cardio):''}. Set.`);
+}
+function cardioCard(w,i,log){
+  const d=dayInfo(w,i), c=d.cardio; if(!c) return '';
+  const C=CARDIO[c.type]||CARDIO.z2, st=log.cardio||{};
+  let ctl;
+  if(st.done) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><div style="font-weight:600;color:var(--volt)">✓ ${st.min} min${st.km?' · '+st.km+' km':''} logged</div><button class="btn sm" data-act="cdundo">Undo</button></div>`;
+  else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:30px"><small>Run clock</small>--:--</div><button class="btn p" data-act="cdfinish">Finish run</button></div>`;
+  else ctl=`<div class="grid2" style="margin-top:12px"><button class="btn p" data-act="cdstart">Start run</button><button class="btn" data-act="cddone">Mark done</button></div>`;
+  return `<div class="card ex" style="margin-top:12px;border-color:rgba(127,211,255,.35)"><div class="exh"><div class="exn"><div class="num" style="color:var(--cyan)">CARDIO</div><div class="nm">${C.name}</div><div class="pr">${c.min} minutes${c.type==='z2'?' · steady, easy effort':''}</div></div>
+    <div class="wbtn" style="background:rgba(127,211,255,.12);border-color:rgba(127,211,255,.35)"><div class="w" style="color:var(--cyan)">${c.min}<small>min</small></div><div class="e">target</div></div></div>
+    <div class="cue">${C.cue}</div>${ctl}
+    ${!st.done?`<input class="inp" id="cd-km" type="number" inputmode="decimal" placeholder="Distance in km (optional)" style="margin-top:10px;height:44px;font-size:15px" value="${st.km||''}">`:''}</div>`;
+}
+function finishCardio(minutes){
+  const w=view.w,i=view.d, d=dayInfo(w,i), c=d.cardio, log=getLog(w,DAYS[i].key,true), dk=ymd(sessionDate(w,i));
+  const km=parseFloat(($('#cd-km')||{}).value)||null;
+  log.cardio={done:true,min:minutes,km};
+  const act=c.type==='int'?'running':'running', it={uid:'cardio-'+logKey(w,DAYS[i].key),act,min:minutes,int:c.type==='int'?'hard':'easy',km,note:(CARDIO[c.type]||{}).name||'Run',kcal:actKcal(act,minutes,c.type==='int'?'hard':'easy')};
+  S.acts=S.acts||{}; S.acts[dk]=(S.acts[dk]||[]).filter(x=>x.uid!==it.uid).concat([it]);
+  save(); render(); say(`Run logged. ${minutes} minutes.`);
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]'); if(!b) return;
+  switch(b.dataset.act){
+    case 'chwork': openChangeWorkout(); break;
+    case 'cwsave': saveChangeWorkout(); break;
+    case 'cdstart': { const log=getLog(view.w,DAYS[view.d].key,true); log.cardio={startedAt:Date.now()}; save(); render(); say('Run clock live. Easy pace.'); } break;
+    case 'cdfinish': { const log=getLog(view.w,DAYS[view.d].key,true); const m=Math.max(1,Math.round((Date.now()-(log.cardio.startedAt||Date.now()))/60000)); finishCardio(m); } break;
+    case 'cddone': finishCardio(dayInfo(view.w,view.d).cardio.min); break;
+    case 'cdundo': { const log=getLog(view.w,DAYS[view.d].key,true), dk=ymd(sessionDate(view.w,view.d)); log.cardio=null; if(S.acts&&S.acts[dk]){ S.acts[dk]=S.acts[dk].filter(x=>x.uid!=='cardio-'+logKey(view.w,DAYS[view.d].key)); } save(); render(); } break;
+  }
+});
+
+/* ================= COACH PLAN (plan.json in the repo) ================= */
+async function applyPlan(){
+  let plan=null; try{ const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'}); if(r.ok) plan=await r.json(); }catch(e){ return; }
+  const P=plan&&plan.profiles&&plan.profiles[PROF.active]; if(!P) return;
+  let changed=false;
+  if(P.newBlock && !(S.appliedBlocks||[]).includes(P.newBlock.id) && parseD(P.newBlock.start)>parseD(S.startDate)){
+    if(Object.keys(S.logs||{}).length) S.archive=(S.archive||[]).concat([{start:S.startDate,logs:S.logs}]);
+    S.logs={}; S.startDate=P.newBlock.start; S.appliedBlocks=(S.appliedBlocks||[]).concat([P.newBlock.id]); changed=true;
+  }
+  if(P.days && JSON.stringify(P.days)!==JSON.stringify(S.planDays||{})){ S.planDays=P.days; changed=true; }
+  if(changed){ save(); if(!$('#launch').classList.contains('on')){ view={type:'hq',w:cur().w}; render(); } }
+}
+
 /* ================= EXTRAS: added exercises + activities ================= */
-function dayEx(w,i){ const d=DAYS[i]; return d.ex.concat(((S.extraDay||{})[d.key])||[]).concat(((S.extra||{})[logKey(w,d.key)])||[]); }
+function dayEx(w,i){ const d=DAYS[i]; return dayInfo(w,i).ex.concat(((S.extraDay||{})[d.key])||[]).concat(((S.extra||{})[logKey(w,d.key)])||[]); }
 function setKey(e,k){ return e[5]&&e[5].uid ? e[0]+'@x'+e[5].uid : e[0]+'@'+k; }
 const ACTS=[['football','Football',7],['5aside','5-a-side',8],['running','Running',9.8],['walk','Walk',3.5],['cycling','Cycling',7.5],['swim','Swimming',7],['basketball','Basketball',6.5],['padel','Padel',6],['tennis','Tennis',7.3],['boxing','Boxing',9],['hyrox','Hyrox / circuit',8],['hike','Hike',6],['yoga','Yoga / mobility',2.5],['other','Other',5]];
 const DISTACTS=['running','walk','cycling','swim','hike'];
@@ -814,14 +899,14 @@ document.addEventListener('input',ev=>{ if(ev.target.id==='ac-min') acSync(); })
 
 /* ================= RENDER: DAY ================= */
 function renderDay(){
-  const w=view.w, i=view.d, d=DAYS[i], W=WEEKS[w];
+  const w=view.w, i=view.d, d=dayInfo(w,i), W=WEEKS[w];
   const log=getLog(w,d.key,false)||{sets:{},warm:[],cool:[],done:false};
   const date=sessionDate(w,i);
   let h=hud();
   h+=`<div class="kicker">Week ${w} · Day ${i+1} · ${date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div>
       <h1>${d.name}<span class="acc">.</span></h1>${trio(d.focus)}
-      <div class="tags"><span class="tag v">${W.tag}</span><span class="tag">${W.rpe}</span><span class="tag">~60 min</span>${log.done?'<span class="tag v">✓ Complete</span>':''}</div>
-      <div class="sub" style="margin-top:12px">${W.note}</div>`;
+      <div class="tags"><span class="tag v">${d.custom?'Custom':W.tag}</span>${d.custom?'':`<span class="tag">${W.rpe}</span>`}<span class="tag">${d.ex.length?'~60 min':''}${d.cardio?(d.ex.length?' + ':'')+d.cardio.min+' min run':''}</span>${log.done?'<span class="tag v">✓ Complete</span>':''}<button class="tag" data-act="chwork" style="border-style:dashed">⇄ Change workout</button></div>
+      <div class="sub" style="margin-top:12px">${d.custom?d.note:W.note}</div>`;
   h+=`<div class="sess card" style="margin-top:14px">`;
   if(log.startedAt && !log.done){ h+=`<div class="clock" id="clock"><small>Session clock</small>--:--</div><div class="muted" style="text-align:right">Target 60:00<br>Warm-up → lifts → stretch</div>`; }
   else if(log.done){ const m=Math.round(((log.completedAt||0)-(log.startedAt||log.completedAt||0))/60000); h+=`<div><div class="kicker">Logged</div><div class="sub">${log.startedAt?m+' min session':'Session complete'}</div></div><button class="btn sm" data-act="reopen">Reopen</button>`; }
@@ -829,6 +914,7 @@ function renderDay(){
   h+=`</div>`;
   h+=checklist('warm','Warm-up & mobility','8 min',WARM,log.warm,openWarm);
   dayEx(w,i).forEach((e,k)=>{ h+=exCard(w,i,k,e,log); });
+  h+=cardioCard(w,i,log);
   h+=`<button class="card" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;border-style:dashed;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.03);color:var(--tx2);font-weight:600" data-act="addex"><span style="font-size:22px;color:var(--volt);line-height:1">+</span> Add exercise</button>`;
   h+=checklist('cool','Cool-down stretch','5 min',COOL,log.cool,openCool);
   if(!log.done) h+=`<button class="btn p full" style="margin-top:20px;height:56px;font-size:19px" data-act="complete">Complete session</button><div class="muted" style="text-align:center;margin-top:8px">Hit the top of the rep range on every set → weight goes up automatically.</div>`;
@@ -897,7 +983,7 @@ document.addEventListener('click',ev=>{
   ensureAudio();
   switch(a){
     case 'hq': go({type:'hq',w:view.w}); say(briefing()); break;
-    case 'day': go({type:'day',w:b.dataset.w?+b.dataset.w:view.w,d:+b.dataset.d}); { const d=DAYS[view.d]; say(isDone(view.w,d.key)?`${d.name}. Secured.`:`${d.name}. ${d.ex.length} lifts.`); } break;
+    case 'day': go({type:'day',w:b.dataset.w?+b.dataset.w:view.w,d:+b.dataset.d}); { const d=dayInfo(view.w,view.d); say(isDone(view.w,d.key)?`${d.name}. Secured.`:`${d.name}. ${d.ex.length?d.ex.length+' lifts':''}${d.cardio?(d.ex.length?' + ':'')+cardioLabel(d.cardio):''}.`); } break;
     case 'week': view.w=+b.dataset.w; render(); say(`Week ${view.w}. ${WEEKS[view.w].tag}.`); break;
     case 'voice': S.voice=!S.voice; save(); render(); if(S.voice) say(briefing(),true); else { try{tts&&tts.stop();speechSynthesis.cancel();}catch(e){} } break;
     case 'fold': if(b.dataset.k==='warm') openWarm=!openWarm; else openCool=!openCool; render(); break;
@@ -1021,6 +1107,7 @@ function tickRest(){
   if(left<=0){ stopRest(); beep(); say('Go.'); }
 }
 function tickClock(){
+  const cc=$('#cardioclock'); if(cc && view.type==='day'){ const lg=getLog(view.w,DAYS[view.d].key,false); if(lg&&lg.cardio&&lg.cardio.startedAt){ const dI=dayInfo(view.w,view.d); const el=Date.now()-lg.cardio.startedAt, tgt=(dI.cardio?dI.cardio.min:45)*60000, left=tgt-el, a=Math.abs(left); cc.innerHTML=`<small>${left>=0?'Run time left':'Over target'}</small>${left<0?'+':''}${Math.floor(a/60000)}:${String(Math.floor(a%60000/1000)).padStart(2,'0')}`; } }
   const el=$('#clock'); if(!el || view.type!=='day') return;
   const log=getLog(view.w,DAYS[view.d].key,false); if(!log||!log.startedAt) return;
   const left=60*60000-(Date.now()-log.startedAt); const a=Math.abs(left); const m=Math.floor(a/60000), s=Math.floor(a%60000/1000);
@@ -1133,17 +1220,17 @@ function createProfile(){
 function switchProfile(id){
   if(id===PROF.active){ closeModal(); return; }
   save(); PROF.active=id; saveProfiles(); LSKEY=storeKey(id);
-  let ns=fresh(); try{ const raw=localStorage.getItem(LSKEY); if(raw){ ns=Object.assign(fresh(),JSON.parse(raw)); ns.weights=Object.assign({...START},ns.weights||{}); } }catch(e){}
+  let ns=fresh(); try{ const raw=localStorage.getItem(LSKEY); if(raw){ ns=Object.assign(fresh(),JSON.parse(raw)); ns.weights=mergeW(ns.weights); } }catch(e){}
   S=ns; draft=null; fuelDate=null; chatLog=[]; stopRest();
   view={type:'hq',w:cur().w};
-  closeModal(); render(); setTimeout(()=>say(briefing()),500); syncCloud(); closeLaunch();
+  closeModal(); render(); setTimeout(()=>say(briefing()),500); syncCloud(); closeLaunch(); applyPlan();
 }
 function syncProfileName(){ const p=PROF.list.find(x=>x.id===PROF.active); if(p && p.name!==S.name){ p.name=S.name; saveProfiles(); } }
 function deleteProfile(){
   if(PROF.active==='main') return; const id=PROF.active;
   try{ localStorage.removeItem(storeKey(id)); }catch(e){}
   PROF.list=PROF.list.filter(p=>p.id!==id); if(!PROF.removed.includes(id)) PROF.removed.push(id); PROF.active='main'; saveProfiles(); LSKEY=storeKey('main');
-  try{ const raw=localStorage.getItem(LSKEY); S=raw?Object.assign(fresh(),JSON.parse(raw)):fresh(); S.weights=Object.assign({...START},S.weights||{}); }catch(e){ S=fresh(); }
+  try{ const raw=localStorage.getItem(LSKEY); S=raw?Object.assign(fresh(),JSON.parse(raw)):fresh(); S.weights=mergeW(S.weights); }catch(e){ S=fresh(); }
   closeModal(); view={type:'hq',w:cur().w}; render(); say('Profile deleted.'); syncCloud();
 }
 document.addEventListener('click',ev=>{
@@ -1650,7 +1737,7 @@ function renderWeek(){
     <div class="card stat"><div class="k">Steps</div><div class="v">${(()=>{ const a=sessionDate(w,0); let t=0,c=0; for(let i=0;i<7;i++){ const d=new Date(a); d.setDate(a.getDate()+i); const n=stepsOn(ymd(d)); if(n){t+=n;c++;} } return c?Math.round(t/c/100)/10+'<small>k</small>':'–'; })()}</div><div class="n">avg / day</div></div>
     <div class="card stat"><div class="k">Weight</div><div class="v">${wchg===null?'–':(wchg>0?'+':'')+fmtKg(wchg)}<small>${wchg===null?'':'kg'}</small></div><div class="n">${wchg===null?'log 2 weigh-ins':'this week'}</div></div>
   </div>
-  <h2>Sessions</h2><div class="card">${DAYS.map((d,i)=>{ const dn=isDone(w,d.key), miss=!dn&&sessionDate(w,i)<today(), isT=c.w===w&&c.di===i;
+  <h2>Sessions</h2><div class="card">${DAYS.map((d0,i)=>{ const d=dayInfo(w,i); const dn=isDone(w,d.key), miss=!dn&&sessionDate(w,i)<today(), isT=c.w===w&&c.di===i;
     return `<button class="lift" style="width:100%;text-align:left" data-act="day" data-d="${i}"><div class="ln">${d.full} · ${d.name}<span>${d.focus}</span></div><span style="font-size:12px;font-weight:600;color:${dn?'var(--volt)':miss?'var(--red)':'var(--tx3)'}">${dn?'✓ DONE':miss?'MISSED':isT?'TODAY':'UPCOMING'}</span></button>`; }).join('')}</div>`;
   { const a0=sessionDate(w,0), a1=new Date(a0.getTime()+6*864e5); const acts=actsBetween(a0,a1);
     const mins=acts.reduce((t,a)=>t+a.min,0), kc=acts.reduce((t,a)=>t+a.kcal,0);
@@ -1684,7 +1771,7 @@ function openWeekMenu(){
 function trainTarget(){ const c=cur(); if(c.before) return {type:'day',w:1,d:0}; if(c.after) return {type:'block',w:5}; if(c.di>=0) return {type:'day',w:c.w,d:c.di}; return {type:'week',w:c.w}; }
 function startNewBlock(){
   S.archive=(S.archive||[]).concat([{start:S.startDate,logs:S.logs}]); S.logs={};
-  const t=today(); const m=mondayOf(t); if(+m!==+t) m.setDate(m.getDate()+7); S.startDate=ymd(m);
+  const t=today(); const m=mondayOf(t); if(((t.getDay()+6)%7)>3) m.setDate(m.getDate()+7); S.startDate=ymd(m);
   save(); go({type:'hq',w:1}); say('New block. Locked in.');
 }
 /* strip swipe = change week */
@@ -1872,6 +1959,7 @@ document.addEventListener('click',ev=>{
 lastMsg=briefing();
 render();
 showWelcome();
+applyPlan();
 
 (async()=>{
   initCloud();

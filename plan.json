@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "about": "Coach updates for SENTINEL. Each profile id gets its own plan; the app reads this when it opens.",
+  "profiles": {
+    "main": {
+      "newBlock": { "id": "block-2", "start": "2026-12-21" },
+      "days": {
+        "2026-12-22": { "tpl": "chest", "cardio": { "type": "z2", "min": 45 } }
+      }
+    }
+  }
+}
