@@ -212,6 +212,38 @@ a{color:var(--volt)}
 .pk{width:72px;height:72px;border-radius:50%;background:var(--s1);box-shadow:var(--shadow);font-size:28px;font-weight:500;color:var(--tx)}
 .pk:active{background:var(--s2)}
 .sheet .pad{margin-top:22px}
+
+/* compact phone sizing (23 Dec) */
+html,body{font-size:14px}
+main{padding:calc(var(--st) + 6px) 12px calc(var(--sb) + 120px)}
+h1{font-size:30px;letter-spacing:-1px;margin:4px 0 6px}
+h2{font-size:18px;margin:22px 0 9px}
+.trio{font-size:13.5px;gap:10px}
+.sub{font-size:13px}
+.card{padding:14px;border-radius:22px}
+.grid2{gap:9px}
+.stat .v{font-size:26px;margin-top:6px}
+.stat .n{font-size:11.5px}
+.btn{height:44px;font-size:14px;padding:0 18px}
+.btn.sm{height:34px;font-size:12.5px}
+.inp{height:46px;font-size:16px}
+.lift{padding:9px 0}
+.lift .ln{font-size:13.5px}
+.topbar{margin-bottom:8px}
+.topbar .logo,.avatar-btn{width:34px;height:34px}
+.pill{height:30px;font-size:12px}
+.sday{height:42px} .sday b{font-size:15px}
+.strip{margin-bottom:12px;border-radius:18px}
+.dock{padding:5px;bottom:calc(var(--sb) + 12px)}
+.dbtn{height:42px;min-width:50px;padding:0 13px;font-size:13px}
+.dbtn svg{width:19px;height:19px}
+.sentfloat{bottom:calc(var(--sb) + 66px);transition:max-width .45s cubic-bezier(.2,.8,.2,1),opacity .25s,padding .3s}
+body.scrolling .sentfloat{opacity:0;pointer-events:none}
+.ghost{font-size:96px}
+.map{position:relative;overflow:hidden;background:#e4e6e9;border-radius:18px}
+.map img.t{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .attr{position:absolute;right:6px;bottom:4px;font-size:8.5px;color:rgba(20,20,24,.55);background:rgba(255,255,255,.6);padding:1px 5px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -219,7 +251,7 @@ a{color:var(--volt)}
 <div class="app"><main id="main"></main></div>
 <nav class="dock" id="dock" aria-label="Main"></nav>
 <div class="launch" id="launch"></div>
-<div class="sentfloat mini" id="sentfloat" data-act="sentx" role="status" aria-live="polite"><div class="eye"></div><span class="tag-mini">SENTINEL</span><div class="msg" id="smsg"></div><button class="spk" id="spkbtn" data-act="voice" aria-label="Voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+<div class="sentfloat mini" id="sentfloat" data-act="sentx" role="status" aria-live="polite"><div class="eye"></div><span class="tag-mini">SENTINEL</span><div class="msg" id="smsg"></div></div>
 <div class="rest" id="rest">
   <svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="5"/><circle id="ringc" cx="26" cy="26" r="22" fill="none" stroke="#e9603a" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0" transform="rotate(-90 26 26)"/></svg>
   <div class="rt"><small>Rest</small><b id="restt">0:00</b></div>
@@ -429,7 +461,7 @@ function popFloat(){ const f=$('#sentfloat'); if(!f) return; f.classList.remove(
 function say(text, speak){
   lastMsg=text;
   const el=$('#smsg'); if(el){ typeOut(el,text); popFloat(); }
-  if(speak || S.voice) speakOut(text);
+
 }
 let typeT=null;
 function typeOut(el,text){
@@ -486,7 +518,7 @@ function aiErrText(e){ const m=String(e&&e.message||e||'unknown');
   if(m==='nokey') return 'no Gemini key saved in HQ → Settings';
   return m.length>140?m.slice(0,140)+'…':m; }
 function gErrText(e){ const m=String(e&&e.message||e); return m==='400'?'Key rejected (400) — check it was copied fully.':m==='403'?'Key not allowed (403) — make sure the Gemini API is enabled for it.':m==='429'?'Rate limit hit (429) — free tier is busy, try again in a minute.':m==='nokey'?'No key saved.':'Voice request failed ('+m+').'; }
-async function speakOut(text){
+async function speakOut(text){ return; /* voice removed 23 Dec */
   const t=speakable(text);
   if(gkey()){ try{ await geminiSpeak(t); return; }catch(e){ console.warn('gemini voice',e); } }
   try{ if(tts){ await tts.speak(t,{voice:'airy',rate:.95}); return; } }catch(e){}
@@ -555,6 +587,7 @@ function renderChrome(){
 function topbar(){
   const w=view.w||cur().w;
   return `<div class="topbar"><span class="logo">${ICON.logo}</span><div style="display:flex;gap:8px;align-items:center">
+    <button class="pill" data-act="stchip" aria-label="Steps today, tap to import from Health"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--volt)"><path d="M8 3c-1.7 0-3 2-3 4.5S6 12 6 13.5 7 16 8.5 16 11 14.6 11 12.5 9.7 3 8 3zM16 8c-1.7 0-2.6 4.4-2.6 6.4s1.1 3.6 2.6 3.6 2.5-1.3 2.5-2.5S19.7 12.6 19.7 11 17.7 8 16 8zM6.5 18.5h4M14 21h4"/></svg>${stepsOn(ymd(today()))?stepsOn(ymd(today())).toLocaleString('en-GB'):'Steps'}</button>
     <button class="pill" data-act="weekmenuS" aria-label="Choose week">${weekCount(weekMon())}/${weekGoal()} this week <span style="opacity:.6">▾</span></button>
     <button class="avatar-btn" data-act="profiles" aria-label="Switch profile">${esc((S.name||'?').trim().charAt(0).toUpperCase())}</button></div></div>`;
 }
@@ -586,7 +619,7 @@ function renderHQ(){
   <div class="sub">6 workouts · 4 main lifts + core + 45 min Zone 2 · goal ${weekGoal()} a week</div>`;
   h+=nextWorkoutCard();
   h+=fuelHQCard();
-  h+=runHQCard(); h+=stepsHQCard();
+  h+=runHQCard();
   h+=stravaHQCard();
   h+=statusCards();
   h+=`<h2>Body weight</h2><div class="card">
@@ -613,14 +646,9 @@ function renderHQ(){
     ${PROF.active!=='main'?'<div class="lift"><div class="ln">Delete this profile</div><button class="btn sm" style="color:var(--red)" data-act="pdel">Delete</button></div>':''}</div>`;
   h+=`<h2>Settings</h2><div class="card">
     <div class="lift"><div class="ln">Programme start (Monday)<span>Week 1 Day 1 lands on this date</span></div><input class="inp" style="width:170px;height:42px;font-size:15px" type="date" id="sdate" value="${S.startDate}"></div>
-    <div class="lift"><div class="ln">Voice briefings<span>SENTINEL speaks its messages</span></div><button class="btn sm ${S.voice?'p':''}" data-act="voice">${S.voice?'On':'Off'}</button></div>
-    <div class="lift"><div class="ln">SENTINEL voice<span>Best female voice picked automatically</span></div><button class="btn sm" data-act="testVoice">Test</button></div>
-    <select class="inp" id="vsel" style="margin:4px 0 6px;font-size:15px"></select>
-    <div class="lift" style="margin-top:8px"><div class="ln">AI voice (Google Gemini)<span>${gkey()?'● Key saved on this phone only':'Optional — much more natural voice'}</span></div>${gkey()?'<button class="btn sm" data-act="gclear">Remove key</button>':''}</div>
+    <div class="lift" style="margin-top:8px"><div class="ln">Gemini key (Fuel meal AI)<span>${gkey()?'● Key saved on this phone only':'Optional — reads your meals from text or voice notes'}</span></div>${gkey()?'<button class="btn sm" data-act="gclear">Remove key</button>':''}</div>
     ${gkey()?'':`<div class="weighrow" style="margin-top:4px"><input class="inp" id="gkeyin" type="password" autocomplete="off" placeholder="Paste your Google AI Studio key"><button class="btn p" data-act="gsave">Save</button></div>`}
-    <div class="weighrow" style="margin-top:6px"><select class="inp" id="gvsel" style="font-size:15px">${GVOICES.map(([v,d])=>`<option value="${v}" ${v===(S.gvoice||'Kore')?'selected':''}>${v} — ${d}</option>`).join('')}</select><button class="btn" data-act="gtest">Test</button></div>
-    <div class="muted" id="gstat" style="margin-top:6px">Your key is stored only on this device — never in GitHub or backups. If there's no key or it fails, SENTINEL uses your iPhone voice below.</div>
-    <div class="muted" style="margin-top:10px">Smoothest option: on your iPhone go to Settings → Accessibility → Spoken Content → Voices → English → choose <b>Serena</b> or <b>Martha</b> (UK) and download the <b>Premium</b> version, then pick it here.</div>
+    <div class="muted" id="gstat" style="margin-top:6px">Your key is stored only on this device — never in GitHub or backups.</div>
     <div class="lift"><div class="ln">Backup<span id="sync">${syncLabel()}</span></div><button class="btn sm" data-act="backup">Copy</button></div>
     <div class="lift"><div class="ln">Reset everything<span>Clears logs, weights and weigh-ins</span></div><button class="btn sm" data-act="reset" style="color:var(--red)">Reset</button></div></div>`;
   return h;
@@ -723,7 +751,7 @@ function stravaHQCard(){
    <div class="stat"><div class="k">Runs</div><div class="v">${runs.length}</div><div class="n">this week</div></div>
    <div class="stat"><div class="k">Active</div><div class="v">${mins}<small>min</small></div><div class="n">all sports</div></div></div>
    ${tok.scope&&!/activity:read/.test(tok.scope)?`<div class="sub" style="color:var(--red);margin-top:12px">Strava didn't share your activities. Reconnect and leave <b>"View data about your activities"</b> ticked.</div><button class="btn p full" style="margin-top:10px" data-act="svconnect">Reconnect Strava</button>`:''}
-   ${acts.length?`<div class="kicker" style="margin-top:14px;color:var(--tx3)">Recent</div>`+acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}"><div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.type}${a.km?' · '+a.km+' km':''} · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div>${a.km&&RUNS.includes(a.type)&&a.min?`<span class="muted">${fmtPace(a.min*60/a.km)}/km</span>`:''}<span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')+weeklyKmChart():''}
+   ${acts.length?`<div class="kicker" style="margin-top:14px;color:var(--tx3)">Recent</div>`+acts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}">${runThumb(a)}<div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.type}${a.km?' · '+a.km+' km':''} · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div>${a.km&&RUNS.includes(a.type)&&a.min?`<span class="muted">${fmtPace(a.min*60/a.km)}/km</span>`:''}<span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')+weeklyKmChart():''}
    <div class="muted" style="margin-top:8px;${/fail|error|didn|removed|limit|no activities|refused/i.test(stravaMsg)?'color:var(--red)':''}">${esc(stravaMsg||(S.strava&&S.strava.last?'Last sync '+new Date(S.strava.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''))} · Runs on a gym day tick off that session's run.</div>
    <button class="muted" style="margin-top:8px" data-act="svdisc">Disconnect</button></div>`;
 }
@@ -738,7 +766,7 @@ function handleStravaReturn(){
   // opened in Safari (separate storage): show the code to copy into the home-screen app
   const L=$('#launch'); L.classList.add('on');
   L.innerHTML=`<div class="inner" style="justify-content:center;text-align:center;gap:14px"><div class="kicker" style="color:var(--volt)">Strava approved</div>
-   <div style="font-size:32px;font-weight:600;letter-spacing:-1px;line-height:1.1">One last step<span style="color:var(--volt)">.</span></div>
+   <div style="font-size:27px;font-weight:600;letter-spacing:-1px;line-height:1.1">One last step<span style="color:var(--volt)">.</span></div>
    <div class="sub">iPhone opened this in Safari. Copy the code, open SENTINEL from your Home Screen → HQ → Strava, and paste it.</div>
    <div class="card" style="font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;user-select:all">${esc(code)}</div>
    <button class="btn p full" id="sv-copy">Copy code</button><div class="muted">Codes expire after a few minutes.</div></div>`;
@@ -770,6 +798,20 @@ function routeSVG(poly,W,H){
   const s=P[0], e=P[P.length-1];
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Route map"><path d="${d}" fill="none" stroke="#e9603a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".18"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${s[0]}" cy="${s[1]}" r="7" fill="#fff" stroke="#e9603a" stroke-width="3"/><circle cx="${e[0]}" cy="${e[1]}" r="7" fill="#e9603a" stroke="#fff" stroke-width="3"/></svg>`;
 }
+function mapHTML(poly,W,H,o){ o=o||{};
+  const pts=decodePoly(poly||''); if(pts.length<2) return '';
+  const TS=256, mx=(lng,z)=>(lng+180)/360*TS*2**z, my=(lat,z)=>{ const r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*TS*2**z; };
+  const lats=pts.map(p=>p[0]), lngs=pts.map(p=>p[1]); const pad=o.pad||0.18;
+  let z=17; for(;z>3;z--){ const w=mx(Math.max(...lngs),z)-mx(Math.min(...lngs),z), h=my(Math.min(...lats),z)-my(Math.max(...lats),z); if(w<=W*(1-2*pad)&&h<=H*(1-2*pad)) break; }
+  const cx=(mx(Math.max(...lngs),z)+mx(Math.min(...lngs),z))/2, cy=(my(Math.min(...lats),z)+my(Math.max(...lats),z))/2, x0=cx-W/2, y0=cy-H/2;
+  let tiles=''; const sub='abcd';
+  for(let tx=Math.floor(x0/TS); tx<=Math.floor((x0+W)/TS); tx++) for(let ty=Math.floor(y0/TS); ty<=Math.floor((y0+H)/TS); ty++){
+    const n=2**z; if(ty<0||ty>=n) continue; const wx=((tx%n)+n)%n;
+    tiles+=`<img class="t" alt="" loading="lazy" onerror="this.remove()" src="https://${sub[(wx+ty)%4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wx}/${ty}@2x.png" style="left:${((tx*TS-x0)/W*100).toFixed(3)}%;top:${((ty*TS-y0)/H*100).toFixed(3)}%;width:${(TS/W*100).toFixed(3)}%;height:${(TS/H*100).toFixed(3)}%">`; }
+  const P=pts.map(p=>[mx(p[1],z)-x0,my(p[0],z)-y0]); const d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const sw=o.thin?3:4.5, s0=P[0], e=P[P.length-1];
+  return `<div class="map" style="aspect-ratio:${W}/${H};${o.radius!=null?'border-radius:'+o.radius+'px':''}" role="img" aria-label="Route map">${tiles}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#fff" stroke-width="${sw+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${o.thin?'':`<circle cx="${s0[0]}" cy="${s0[1]}" r="6" fill="#2fa66a" stroke="#fff" stroke-width="2.5"/><circle cx="${e[0]}" cy="${e[1]}" r="6" fill="#141414" stroke="#fff" stroke-width="2.5"/>`}</svg>${o.thin?'':'<span class="attr">© OpenStreetMap © CARTO</span>'}</div>`;
+}
 function fmtPace(secPerKm){ if(!isFinite(secPerKm)||secPerKm<=0) return '–'; const m=Math.floor(secPerKm/60), s=Math.round(secPerKm%60); return m+':'+String(s===60?59:s).padStart(2,'0'); }
 function fmtDur(sec){ const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=Math.round(sec%60); return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0'); }
 // single-series line chart with hover readout (data in data-pts, handled by one listener)
@@ -794,6 +836,7 @@ function lcMove(ev){
   tip.textContent=best[3]+' · '+best[2]; tip.style.left=(best[0]/340*r.width)+'px'; tip.style.top=(best[1]/150*r.height)+'px'; tip.style.opacity='1';
 }
 function lcOut(ev){ const box=ev.target.closest('.lc'); if(!box) return; box.querySelector('.lc-tip').style.opacity='0'; box.querySelector('.lc-d').setAttribute('opacity','0'); box.querySelector('.lc-x').setAttribute('opacity','0'); }
+let scrT; window.addEventListener('scroll',()=>{ document.body.classList.add('scrolling'); clearTimeout(scrT); scrT=setTimeout(()=>document.body.classList.remove('scrolling'),900); },{passive:true});
 document.addEventListener('pointermove',lcMove); document.addEventListener('pointerleave',lcOut,true); document.addEventListener('touchmove',lcMove,{passive:true}); document.addEventListener('touchend',lcOut,{passive:true});
 
 async function loadRun(id){
@@ -815,20 +858,19 @@ function renderRun(){
   const run=RUNCACHE[a.id]; const det=run&&run.det;
   const pace=a.km?a.min*60/a.km:0;
   h+=`<div class="kicker">${parseD(a.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${esc(a.type)}${det&&det.device_name?' · '+esc(det.device_name):''}</div>
-   <h1>${esc(a.name)}<span class="acc">.</span></h1>
-   <div class="trio"><span>${a.km} km.</span><span>${fmtPace(pace)} /km.</span><span>${a.hr?a.hr+' bpm.':fmtDur(a.min*60)+'.'}</span></div>`;
+   <h1 style="font-size:28px">${esc(a.name)}<span class="acc">.</span></h1>`;
   const poly=(det&&det.map&&(det.map.polyline||det.map.summary_polyline))||a.poly;
-  h+=`<div class="card" style="margin-top:16px;background:linear-gradient(160deg,#3a3b3f,#232427);color:#fff;border:0;padding:14px">${poly?routeSVG(poly,340,220):'<div style="height:120px;display:grid;place-items:center;color:rgba(255,255,255,.5)">No GPS route — indoor or treadmill run</div>'}
-     <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:4px 6px 2px"><div><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">DISTANCE</div><div style="font-size:34px;font-weight:500;letter-spacing:-1px">${a.km}<small style="font-size:14px;color:rgba(255,255,255,.6)"> km</small></div></div>
-     <div style="text-align:right"><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">MOVING TIME</div><div style="font-size:24px;font-weight:500">${fmtDur((det&&det.moving_time)||a.min*60)}</div></div></div></div>`;
+  const mt=(det&&det.moving_time)||a.min*60;
+  h+=`<div class="card" style="margin-top:12px;padding:8px">${poly?mapHTML(poly,340,230):'<div style="height:110px;display:grid;place-items:center;color:var(--tx3);background:var(--s2);border-radius:18px">No GPS route — indoor or treadmill run</div>'}
+     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 6px 4px">${[['Distance',a.km,'km'],['Pace',fmtPace(pace),'/km'],['Time',fmtDur(mt),''],['Avg HR',a.hr||'–',a.hr?'bpm':'']].map(x=>`<div><div style="font-size:9.5px;letter-spacing:.12em;color:var(--tx3);font-weight:700;text-transform:uppercase">${x[0]}</div><div style="font-size:19px;font-weight:600;letter-spacing:-.4px;margin-top:2px">${x[1]}<small style="font-size:10.5px;color:var(--tx3);font-weight:500"> ${x[2]}</small></div></div>`).join('')}</div></div>`;
   if(!run){ h+=`<div class="card" style="margin-top:12px"><div class="sub">${runErr?'<span style="color:var(--red)">'+esc(runErr)+'</span>':'Loading splits, heart rate and pace from Strava…'}</div></div>`; return h; }
-  const stat=(k,v,u,n)=>`<div class="card stat"><div class="k">${k}</div><div class="v">${v}<small>${u||''}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`;
+  const stat=(k,v,u,n)=>`<div class="card stat" style="padding:11px 12px;border-radius:18px"><div class="k" style="font-size:9.5px">${k}</div><div class="v" style="font-size:20px;margin-top:4px">${v}<small style="font-size:10.5px">${u||''}</small></div></div>`;
   const cad=det.average_cadence?Math.round(det.average_cadence*(RUNS.includes(a.type)?2:1)):null;
-  h+=`<div class="grid2" style="margin-top:12px">${stat('Avg pace',fmtPace(pace),'/km')}${stat('Avg HR',det.average_heartrate?Math.round(det.average_heartrate):'–','bpm',det.max_heartrate?'max '+Math.round(det.max_heartrate):'')}
-     ${stat('Elevation',Math.round(det.total_elevation_gain||0),'m')}${stat('Calories',det.calories?Math.round(det.calories):'–','kcal')}${cad?stat('Cadence',cad,'spm'):''}${det.suffer_score?stat('Effort',Math.round(det.suffer_score),'','relative effort'):''}</div>`;
+  h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${stat('Max HR',det.max_heartrate?Math.round(det.max_heartrate):'–','bpm')}
+     ${stat('Elevation',Math.round(det.total_elevation_gain||0),'m')}${stat('Calories',det.calories?Math.round(det.calories):'–','kcal')}${cad?stat('Cadence',cad,'spm'):''}${det.suffer_score?stat('Effort',Math.round(det.suffer_score),''):''}</div>`;
   const zs=zoneSecs(run);
   if(zs){ const ZONES=hrZones(); const tot=zs.reduce((t,v)=>t+v,0)||1, z2=Math.round(zs[1]/tot*100), max=Math.max(...zs);
-    h+=`<h2>Heart-rate zones<span class="acc">.</span></h2><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><div class="kicker">Zone 2 discipline</div><div style="font-size:40px;font-weight:500;letter-spacing:-1.4px;margin-top:4px">${z2}<small style="font-size:16px;color:var(--tx3)">%</small></div></div><div class="sub" style="text-align:right;max-width:55%">${z2>=70?'Textbook easy run.':z2>=45?'Decent — ease off on the climbs.':'Ran too hot for Zone 2. Slow right down next time.'}</div></div>
+    h+=`<h2>Heart-rate zones<span class="acc">.</span></h2><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><div class="kicker">Zone 2 discipline</div><div style="font-size:34px;font-weight:500;letter-spacing:-1.4px;margin-top:4px">${z2}<small style="font-size:16px;color:var(--tx3)">%</small></div></div><div class="sub" style="text-align:right;max-width:55%">${z2>=70?'Textbook easy run.':z2>=45?'Decent — ease off on the climbs.':'Ran too hot for Zone 2. Slow right down next time.'}</div></div>
      <div style="margin-top:12px">${ZONES.map((Z,i)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px" title="${Z.n} ${Z.label}: ${fmtDur(zs[i])}"><span style="width:118px;font-size:12px"><b>${Z.n}</b> ${Z.label}</span><div style="flex:1;height:14px;border-radius:7px;background:var(--s2);overflow:hidden"><i style="display:block;height:100%;width:${zs[i]/max*100}%;background:${Z.c};border-radius:7px"></i></div><span style="width:92px;text-align:right;font-size:12px;color:var(--tx2)">${fmtDur(zs[i])} · ${Math.round(zs[i]/tot*100)}%</span></div>`).join('')}</div>
      <div class="muted" style="margin-top:10px">${ZONES.map(Z=>`${Z.n} ${Z.hi<999?Z.lo+'–'+Z.hi:Z.lo+'+'}`).join(' · ')} bpm · your COROS zones. Easy runs live in Z2.</div></div>`; }
   if(run.vel&&run.dist){ const pk=run.vel.map(v=>v>0.8?1000/v:null); h+=`<h2>Pace<span class="acc">.</span></h2><div class="card">${lineChart('pace',run.dist.map(d=>d/1000),pk,{label:'Pace over distance',invert:true,fmtX:v=>v.toFixed(1)+' km',fmtY:v=>fmtPace(v),min:Math.max(150,Math.min(...pk.filter(Boolean))-15),max:Math.min(720,Math.max(...pk.filter(Boolean))+15)})}<div class="muted" style="margin-top:6px">Higher = faster. Drag across the chart to read it.</div></div>`; }
@@ -840,6 +882,7 @@ function renderRun(){
   return h;
 }
 function openRun(id){ runErr=''; go({type:'run',id}); if(!RUNCACHE[id]) loadRun(id).then(()=>{ if(view.type==='run'&&String(view.id)===String(id)) render(); }).catch(e=>{ runErr=String(e.message||e); if(view.type==='run') render(); }); }
+function runThumb(a){ return a.poly?`<div style="width:58px;flex:none">${mapHTML(a.poly,116,116,{thin:true,pad:.12,radius:12})}</div>`:`<div style="width:58px;height:58px;flex:none;border-radius:12px;background:var(--s2);display:grid;place-items:center;color:var(--tx3)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l2-6"/></svg></div>`; }
 function weeklyKmChart(){
   const acts=((S.strava&&S.strava.acts)||[]).filter(a=>RUNS.includes(a.type)); const m=weekMon(); const wk=[];
   for(let i=7;i>=0;i--){ const d=new Date(m); d.setDate(m.getDate()-7*i); const e=new Date(d); e.setDate(d.getDate()+6); const a0=ymd(d), a1=ymd(e); wk.push({d,km:acts.filter(x=>x.date>=a0&&x.date<=a1).reduce((t,x)=>t+x.km,0)}); }
@@ -929,7 +972,7 @@ function tmRows(x){ const E=easyPace(), T=paceZones()[3], Rp=racePace(), r5=v=>M
 function tmPanel(x){ const E=easyPace();
   return `<div style="margin-top:12px;padding:16px;border-radius:20px;background:var(--dark);color:#fff">
     <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:#f07a4f">TREADMILL SETTINGS</div><div style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)">Incline 1%</div></div>
-    ${tmRows(x).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="flex:1"><div style="font-weight:600">${r.l}</div><div style="font-size:12px;color:rgba(255,255,255,.55)">${r.n}</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:600;letter-spacing:-.5px">${fmtPace(r.p)}<small style="font-size:12px;color:rgba(255,255,255,.55)"> /km</small></div><div style="font-size:11px;color:rgba(255,255,255,.45)">${kmh(r.p)} km/h</div></div></div>`).join('')}
+    ${tmRows(x).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="flex:1"><div style="font-weight:600">${r.l}</div><div style="font-size:12px;color:rgba(255,255,255,.55)">${r.n}</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:600;letter-spacing:-.5px">${fmtPace(r.p)}<small style="font-size:12px;color:rgba(255,255,255,.55)"> /km</small></div><div style="font-size:11px;color:rgba(255,255,255,.45)">${kmh(r.p)} km/h</div></div></div>`).join('')}
     <div style="font-size:12.5px;color:rgba(255,255,255,.65);margin-top:10px;line-height:1.5">Heart rate wins: keep easy parts at ${hrZones()[1].lo}–${hrZones()[1].hi} bpm. If you're over, slow to ${fmtPace(E[1])}/km or walk. Set your COROS to <b>Indoor Run</b>.</div></div>`; }
 function runOn(date){ return ((S.strava&&S.strava.acts)||[]).filter(a=>a.date===date&&RUNS.includes(a.type)).sort((a,b)=>b.km-a.km)[0]||null; }
 function planStatus(s){ const a=runOn(s.date), m=(S.runDone||{})[s.date]; return a?{done:true,act:a}:m?{done:true}:s.date<ymd(today())?{missed:true}:s.date===ymd(today())?{today:true}:{}; }
@@ -940,8 +983,8 @@ function runRow(s,big){
     : st.missed?`<span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(20,20,24,.15);color:var(--tx3)" aria-label="Missed">–</span>`
     : `<span style="width:30px;height:30px;border-radius:50%;border:2px solid ${st.today?'var(--volt)':'rgba(20,20,24,.12)'}"></span>`;
   return `<button class="lift" style="width:100%;text-align:left;align-items:center" data-act="rplan" data-date="${s.date}">
-    <div style="width:44px;text-align:center"><div style="font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:.08em">${d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</div><div style="font-size:20px;font-weight:600">${d.getDate()}</div></div>
-    <div class="ln" style="flex:1">${esc(s.title)}${s.type==='race'?' 🏁':''}${s.tm?' <small style="font-size:11px;font-weight:700;color:var(--volt);letter-spacing:.06em">TREADMILL</small>':''}<span>${st.act?`Done · ${st.act.km} km · ${fmtPace(st.act.min*60/st.act.km)}/km${st.act.hr?' · '+st.act.hr+' bpm':''}`:esc(s.detail)}</span></div>${badge}</button>`;
+    <div style="width:44px;text-align:center"><div style="font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:.08em">${d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</div><div style="font-size:17px;font-weight:600">${d.getDate()}</div></div>
+    ${st.act&&st.act.poly?runThumb(st.act):''}<div class="ln" style="flex:1">${esc(s.title)}${s.type==='race'?' 🏁':''}${s.tm?' <small style="font-size:11px;font-weight:700;color:var(--volt);letter-spacing:.06em">TREADMILL</small>':''}<span>${st.act?`Done · ${st.act.km} km · ${fmtPace(st.act.min*60/st.act.km)}/km${st.act.hr?' · '+st.act.hr+' bpm':''}`:esc(s.detail)}</span></div>${badge}</button>`;
 }
 function curPlanWeek(P){ const t=ymd(today()); let w=P.findIndex((x,i)=>x.mon<=t&&(P[i+1]?P[i+1].mon>t:x.end>=t)); return w<0?(t<P[0].mon?0:P.length-1):w; }
 function nextRun(P){ const t=ymd(today()); for(const w of P) for(const s of w.s) if(s.date>=t&&!planStatus(s).done) return s; return null; }
@@ -957,22 +1000,22 @@ function renderRunHub(){
   let h=topbar();
   h+=`<div class="kicker">10K · ${parseD(c.race).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><h1>Run<span class="acc">.</span></h1>
    <div class="trio"><span>${days>0?days+' days to go':days===0?'Race day':'Race done'}.</span><span>Week ${cw+1} of ${P.length}.</span><span>Goal ${fmtTime(c.goal)}.</span></div>`;
-  // hero
-  h+=`<div class="card" style="margin-top:16px;background:var(--dark);color:#fff;border:0;padding:20px">
+  const hero=`<div class="card" style="margin-top:16px;background:var(--dark);color:#fff;border:0;padding:20px">
     <div style="display:flex;align-items:center;gap:18px">
       <svg width="124" height="124" viewBox="0 0 124 124" role="img" aria-label="${done} of ${all.length} runs done"><circle cx="62" cy="62" r="52" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="62" cy="62" r="52" fill="none" stroke="#e9603a" stroke-width="10" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pct)}" transform="rotate(-90 62 62)"/><text x="62" y="60" text-anchor="middle" font-size="34" font-weight="600" fill="#fff">${Math.max(0,days)}</text><text x="62" y="80" text-anchor="middle" font-size="11" letter-spacing="1.5" fill="rgba(255,255,255,.55)">DAYS</text></svg>
-      <div style="flex:1"><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">PLAN</div><div style="font-size:30px;font-weight:500;letter-spacing:-1px">${done}<small style="font-size:15px;color:rgba(255,255,255,.55)"> / ${all.length} runs</small></div>
+      <div style="flex:1"><div style="font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.5);font-weight:600">PLAN</div><div style="font-size:25px;font-weight:500;letter-spacing:-1px">${done}<small style="font-size:15px;color:rgba(255,255,255,.55)"> / ${all.length} runs</small></div>
       <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:4px"><b>${esc(P[cw].name)}.</b> ${esc(P[cw].why)}</div></div></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
-      ${[['Goal',fmtTime(c.goal),fmtPace(Rp)+'/km'],['COROS predicts',fmtTime(c.pred10),fmtPace(c.pred10/10)+'/km'],['Your PB',fmtTime(c.pb10),fmtPace(c.pb10/10)+'/km']].map(x=>`<div><div style="font-size:10.5px;letter-spacing:.1em;color:rgba(255,255,255,.5);font-weight:600">${x[0].toUpperCase()}</div><div style="font-size:20px;font-weight:600;margin-top:2px">${x[1]}</div><div style="font-size:11.5px;color:rgba(255,255,255,.55)">${x[2]}</div></div>`).join('')}</div></div>`;
+      ${[['Goal',fmtTime(c.goal),fmtPace(Rp)+'/km'],['COROS predicts',fmtTime(c.pred10),fmtPace(c.pred10/10)+'/km'],['Your PB',fmtTime(c.pb10),fmtPace(c.pb10/10)+'/km']].map(x=>`<div><div style="font-size:10.5px;letter-spacing:.1em;color:rgba(255,255,255,.5);font-weight:600">${x[0].toUpperCase()}</div><div style="font-size:17px;font-weight:600;margin-top:2px">${x[1]}</div><div style="font-size:11.5px;color:rgba(255,255,255,.55)">${x[2]}</div></div>`).join('')}</div></div>`;
   // next run
-  if(nx){ const isT=nx.date===ymd(today()); h+=`<h2>${isT?'Today':'Next run'}<span class="acc">.</span></h2><div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}${nx.tm?' · Treadmill':''}</div><div style="font-size:28px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
+  if(nx){ const isT=nx.date===ymd(today()); h+=`<div class="card" style="margin-top:12px"><div class="kicker" style="margin-bottom:6px">${isT?'Today':'Next run'}</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}${nx.tm?' · Treadmill':''}</div><div style="font-size:24px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:24px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
     ${nx.tm?tmPanel(nx):`<div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(nx.target)}</div></div>`}
     <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7;color:var(--tx2)">${nx.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     ${['1','2','3','4'].includes(String((parseD(nx.date).getDay())))&&nx.type!=='race'?`<div class="muted" style="margin-top:10px">${nx.tm?'At the gym: do this on the treadmill instead of the 45 min Zone 2 finisher. Set your COROS to Indoor Run.':'Gym day: do this run instead of the 45 min Zone 2 finisher.'}</div>`:''}
     <button class="btn p full" style="margin-top:14px" data-act="rplan" data-date="${nx.date}">Mark as done</button>
     <div class="muted" style="margin-top:8px;text-align:center">Or just record it on your COROS. Strava ticks it off.</div></div>`; }
+  h+=`<div style="margin-top:12px"></div>`+hero;
   // this week
   h+=`<h2>This week<span class="acc">.</span></h2><div class="card">${P[cw].s.map(s=>runRow(s)).join('')}</div>`;
   // full plan
@@ -988,12 +1031,12 @@ function renderRunHub(){
   if(!stravaTok()) h+=`<div class="card"><div class="sub">Connect Strava on HQ and your runs appear here, then tick off the plan automatically.</div><button class="btn p full" style="margin-top:12px" data-act="hq">Go to HQ</button></div>`;
   else { h+=`<div class="grid2">${[['Last 4 weeks',st.km4,'km',st.n4+' runs'],['Avg pace',st.pace4?fmtPace(st.pace4):'–','/km','last 4 weeks'],['Longest',fmtKg(Math.round(Math.max(st.longest,c.longest)*100)/100),'km',st.longest>=c.longest?'from Strava':'COROS record'],['Last run',st.last?Math.round((today()-parseD(st.last.date))/864e5):'–',st.last?' days ago':'',st.last?st.last.km+' km':'']].map(x=>`<div class="card stat"><div class="k">${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div><div class="n">${x[3]}</div></div>`).join('')}</div>
     <div class="card" style="margin-top:12px">${weeklyKmChart()}</div>
-    <div class="card" style="margin-top:12px"><div class="kicker" style="color:var(--tx3)">Recent runs</div>${st.all.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,6).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}"><div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.km} km · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div><span class="muted">${a.km?fmtPace(a.min*60/a.km)+'/km':''}</span><span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')||'<div class="sub" style="margin-top:8px">No runs synced yet.</div>'}</div>`; }
+    <div class="card" style="margin-top:12px"><div class="kicker" style="color:var(--tx3)">Recent runs</div>${st.all.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,6).map(a=>`<button class="lift" style="width:100%;text-align:left" data-act="svrun" data-id="${a.id}">${runThumb(a)}<div class="ln">${esc(a.name)}<span>${parseD(a.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${a.km} km · ${a.min} min${a.hr?' · '+a.hr+' bpm':''}</span></div><span class="muted">${a.km?fmtPace(a.min*60/a.km)+'/km':''}</span><span style="color:var(--tx3)">${ICON.chev}</span></button>`).join('')||'<div class="sub" style="margin-top:8px">No runs synced yet.</div>'}</div>`; }
   // coros fitness
   const HZ=hrZones(), PZ=paceZones();
   h+=`<h2>Fitness · COROS<span class="acc">.</span></h2><div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="kicker">Running fitness</div><div style="font-size:44px;font-weight:500;letter-spacing:-1.5px;margin-top:2px">${c.fitness}</div></div><div style="text-align:right"><div class="kicker" style="color:var(--tx3)">Threshold pace</div><div style="font-size:24px;font-weight:600">${fmtPace(c.tpace)}<small style="font-size:12px;color:var(--tx3)">/km</small></div></div></div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${[['Threshold HR',c.lthr],['Max HR',c.maxhr],['Resting HR',c.rest]].map(x=>`<div style="padding:10px 12px;border-radius:14px;background:var(--s2)"><div class="muted" style="font-size:11px">${x[0]}</div><div style="font-size:20px;font-weight:600">${x[1]}<small style="font-size:11px;color:var(--tx3)"> bpm</small></div></div>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="kicker">Running fitness</div><div style="font-size:37px;font-weight:500;letter-spacing:-1.5px;margin-top:2px">${c.fitness}</div></div><div style="text-align:right"><div class="kicker" style="color:var(--tx3)">Threshold pace</div><div style="font-size:20px;font-weight:600">${fmtPace(c.tpace)}<small style="font-size:12px;color:var(--tx3)">/km</small></div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${[['Threshold HR',c.lthr],['Max HR',c.maxhr],['Resting HR',c.rest]].map(x=>`<div style="padding:10px 12px;border-radius:14px;background:var(--s2)"><div class="muted" style="font-size:11px">${x[0]}</div><div style="font-size:17px;font-weight:600">${x[1]}<small style="font-size:11px;color:var(--tx3)"> bpm</small></div></div>`).join('')}</div>
     <div class="kicker" style="margin-top:18px;color:var(--tx3)">Your zones</div>
     <div style="margin-top:6px">${HZ.map((z,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(20,20,24,.06)"><i style="width:10px;height:10px;border-radius:50%;background:${z.c};flex:none"></i><span style="flex:1;font-size:14px;font-weight:${i===1?700:500};line-height:1.25">${z.label.replace(' endurance',' end.')}${i===1?'<br><small style="color:var(--volt);font-weight:600">easy runs</small>':''}${i===3?'<br><small style="color:var(--volt);font-weight:600">reps</small>':''}</span><span style="width:74px;text-align:right;font-size:13px">${i?(i<5?z.lo+'–'+z.hi:'> '+(z.lo-1)):'< '+HZ[1].lo}</span><span style="width:96px;text-align:right;font-size:13px;color:var(--tx2)">${PZ[i].slow&&PZ[i].fast?fmtPace(PZ[i].fast)+'–'+fmtPace(PZ[i].slow):PZ[i].slow?'< '+fmtPace(PZ[i].slow):'> '+fmtPace(PZ[i].fast)}</span></div>`).join('')}</div>
     <div class="muted" style="margin-top:8px">bpm · pace per km. From your COROS threshold numbers.</div>
@@ -1006,7 +1049,7 @@ function renderRunHub(){
 function parseTime(t){ const p=String(t).trim().split(':').map(Number); if(p.some(isNaN)) return null; return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null; }
 function openRunCfg(){
   const c=RC(), F=(id,l,v,t)=>`<label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">${l}</div><input class="inp" id="${id}" ${t||'inputmode="decimal"'} value="${v}"></label>`;
-  $('#sheet').innerHTML=`<div class="kicker">10K plan</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Race & COROS<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">10K plan</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Race & COROS<span style="color:var(--volt)">.</span></div>
    <div class="grid2">${F('rc-race','Race date',c.race,'type="date"')}${F('rc-goal','Goal time (h:mm:ss)',fmtTime(c.goal),'')}</div>
    <div class="grid2">${F('rc-lthr','Threshold HR',c.lthr,'inputmode="numeric"')}${F('rc-tp','Threshold pace (m:ss)',fmtPace(c.tpace),'')}</div>
    <div class="grid2">${F('rc-max','Max HR',c.maxhr,'inputmode="numeric"')}${F('rc-rest','Resting HR',c.rest,'inputmode="numeric"')}</div>
@@ -1020,7 +1063,7 @@ function saveRunCfg(){ const v=id=>$('#'+id).value.trim(), n=id=>+v(id); const o
   S.runCfg=o; save(); closeModal(); render(); say('Plan updated. Race '+parseD(o.race||RUN_DEF.race).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'.'); }
 function openPlanRun(date){
   const s=planWeeks().flatMap(w=>w.s).find(x=>x.date===date); if(!s) return; const st=planStatus(s);
-  $('#sheet').innerHTML=`<div class="kicker">${parseD(date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${s.min} min</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${esc(s.title)}<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">${parseD(date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${s.min} min</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${esc(s.title)}<span style="color:var(--volt)">.</span></div>
    ${s.tm?tmPanel(s):`<div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(s.target)}</div></div>`}
    <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7">${s.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
    ${st.act?`<button class="btn p full" style="margin-top:16px" data-act="svrun" data-id="${st.act.id}">View the run · ${st.act.km} km</button>`:`<button class="btn ${st.done?'':'p'} full" style="margin-top:16px" data-act="rtick" data-date="${date}">${st.done?'Undo done':'Mark as done'}</button>`}
@@ -1028,7 +1071,7 @@ function openPlanRun(date){
   $('#modal').classList.add('on');
 }
 function runHQCard(){ const P=planWeeks(), nx=nextRun(P), d=Math.round((parseD(RC().race)-today())/864e5); if(d<0) return '';
-  return `<h2>10K<span class="acc">.</span></h2><button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" data-act="run"><div style="width:58px;height:58px;border-radius:18px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none"><div style="text-align:center;line-height:1"><div style="font-size:22px;font-weight:600">${d}</div><div style="font-size:9px;letter-spacing:.1em;opacity:.6">DAYS</div></div></div><div style="flex:1"><div style="font-weight:600">${nx?(nx.date===ymd(today())?'Today: ':'Next: ')+esc(nx.title)+(nx.tm?' · treadmill':''):'All runs done'}</div><div class="muted">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.detail):'Go get it.'}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`; }
+  return `<h2>10K<span class="acc">.</span></h2><button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" data-act="run"><div style="width:58px;height:58px;border-radius:18px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none"><div style="text-align:center;line-height:1"><div style="font-size:18px;font-weight:600">${d}</div><div style="font-size:9px;letter-spacing:.1em;opacity:.6">DAYS</div></div></div><div style="flex:1"><div style="font-weight:600">${nx?(nx.date===ymd(today())?'Today: ':'Next: ')+esc(nx.title)+(nx.tm?' · treadmill':''):'All runs done'}</div><div class="muted">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.detail):'Go get it.'}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`; }
 document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
   if(a==='run'){ go({type:'runhub'}); const nx=nextRun(planWeeks()); say(nx?`${Math.round((parseD(RC().race)-today())/864e5)} days to the 10K. Next: ${nx.title}, ${nx.min} minutes.`:'10K plan complete.'); }
   else if(a==='rplan') openPlanRun(b.dataset.date);
@@ -1047,7 +1090,7 @@ function stepsHQCard(){
   return `<h2>Steps<span class="acc">.</span></h2><div class="card">
    <div style="display:flex;align-items:center;gap:16px">
      <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${n} of ${g} steps"><circle cx="42" cy="42" r="${R}" fill="none" stroke="rgba(20,20,24,.12)" stroke-width="8"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="#e9603a" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}" transform="rotate(-90 42 42)" style="transition:stroke-dashoffset .6s"/><text x="42" y="47" text-anchor="middle" fill="#141414" font-size="15" font-weight="600">${Math.round(pct*100)}%</text></svg>
-     <div style="flex:1"><div style="font-size:30px;font-weight:300;letter-spacing:-1px">${n.toLocaleString('en-GB')}</div><div class="sub" style="font-size:13px">of ${g.toLocaleString('en-GB')} today${n>=g?' · <b style="color:var(--volt)">goal hit</b>':''}</div></div>
+     <div style="flex:1"><div style="font-size:25px;font-weight:300;letter-spacing:-1px">${n.toLocaleString('en-GB')}</div><div class="sub" style="font-size:13px">of ${g.toLocaleString('en-GB')} today${n>=g?' · <b style="color:var(--volt)">goal hit</b>':''}</div></div>
    </div>
    <div style="display:flex;align-items:flex-end;justify-content:space-between;height:64px;margin-top:14px;gap:6px">${days.map((x,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div style="width:100%;max-width:26px;height:${Math.max(3,Math.round(x.n/mx*48))}px;border-radius:7px;background:${x.n>=g?'#e9603a':i===6?'rgba(233,96,58,.5)':'rgba(20,20,24,.18)'}"></div><span style="font-size:10px;color:var(--tx3)">${x.d.toLocaleDateString('en-GB',{weekday:'narrow'})}</span></div>`).join('')}</div>
    ${(!n && new Date().getHours()>=18)?'<div class="sub" style="margin-top:12px;color:var(--volt)">Evening check-in: what did your Health app say today?</div>':''}
@@ -1056,20 +1099,28 @@ function stepsHQCard(){
 }
 function openStepSheet(){
   const t=ymd(today());
-  $('#sheet').innerHTML=`<div class="kicker">Steps</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Log steps<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">Steps</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Log steps<span style="color:var(--volt)">.</span></div>
    <div class="grid2"><label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Date</div><input class="inp" id="st-date" type="date" value="${t}" max="${t}"></label>
    <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Steps (total for the day)</div><input class="inp" id="st-n" type="number" inputmode="numeric" value="${stepsOn(t)||''}" placeholder="e.g. 8432"></label></div>
    <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Daily goal</div><input class="inp" id="st-goal" type="number" inputmode="numeric" value="${stepGoal()}"></label>
-   <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="stsave">Save</button></div>`;
+   <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="stsave">Save</button></div>
+   <div style="display:flex;justify-content:space-between;margin-top:14px">${[...Array(7)].map((_,i)=>{ const d=new Date(today()); d.setDate(d.getDate()-6+i); const v=stepsOn(ymd(d)); return `<div style="text-align:center;flex:1"><div style="font-size:10px;color:var(--tx3);font-weight:700">${'SMTWTFS'[d.getDay()]}</div><div style="font-size:11.5px;font-weight:600;margin-top:2px;${v>=stepGoal()?'color:var(--volt)':''}">${v?(v/1000).toFixed(1)+'k':'–'}</div></div>`; }).join('')}</div>
+   <button class="muted" style="margin-top:14px;width:100%;text-align:center" data-act="sthelp">Get steps from the Health app automatically →</button>`;
   $('#modal').classList.add('on');
 }
 function parseStepsText(t){ const m=String(t||'').replace(/[, ]/g,'').match(/(\d{2,6})/); return m?+m[1]:null; }
+async function stepChip(){
+  let txt=null; try{ if(navigator.clipboard&&navigator.clipboard.readText) txt=await navigator.clipboard.readText(); }catch(e){ txt=null; }
+  const n=parseStepsText(txt), t=ymd(today());
+  if(n!=null&&n<=200000&&/^\s*[\d,. ]+\s*$/.test(txt||'')&&n!==stepsOn(t)){ setSteps(t,n); render(); say(`${n.toLocaleString('en-GB')} steps from Health.`); return; }
+  openStepSheet();
+}
 async function importSteps(){
   let txt=null;
   try{ if(navigator.clipboard&&navigator.clipboard.readText) txt=await navigator.clipboard.readText(); }catch(e){ txt=null; }
   const n=parseStepsText(txt);
   if(n==null||n>200000){
-    $('#sheet').innerHTML=`<div class="kicker">Import from Health</div><div style="font-size:24px;font-weight:300;margin-top:4px">Paste your steps<span style="color:var(--volt)">.</span></div>
+    $('#sheet').innerHTML=`<div class="kicker">Import from Health</div><div style="font-size:20px;font-weight:300;margin-top:4px">Paste your steps<span style="color:var(--volt)">.</span></div>
      <div class="sub" style="margin-top:6px">Run your <b>SENTINEL Steps</b> shortcut first, then press and hold the box below → Paste.</div>
      <input class="inp" id="st-paste" style="margin-top:14px" placeholder="Paste here" inputmode="numeric">
      <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Cancel</button><button class="btn p" data-act="stpasteok">Import</button></div>`;
@@ -1078,14 +1129,14 @@ async function importSteps(){
   setSteps(ymd(today()),n); render(); say(`${n.toLocaleString('en-GB')} steps logged.`);
 }
 function openStepHelp(){
-  $('#sheet').innerHTML=`<div class="kicker">One-time setup · 2 minutes</div><div style="font-size:24px;font-weight:300;margin-top:4px">Health → SENTINEL<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">One-time setup · 2 minutes</div><div style="font-size:20px;font-weight:300;margin-top:4px">Health → SENTINEL<span style="color:var(--volt)">.</span></div>
    <div class="sub" style="margin-top:8px;line-height:1.7">
    1. Open the <b>Shortcuts</b> app → <b>+</b> → name it <b>SENTINEL Steps</b>.<br>
    2. Add <b>Find Health Samples</b>: Type <b>Steps</b>, Start Date <b>is today</b>.<br>
    3. Add <b>Calculate Statistics</b>: <b>Sum</b> of the Health Samples.<br>
    4. Add <b>Copy to Clipboard</b>.<br>
    5. Optional: add it to your Home Screen or a widget for one tap.<br><br>
-   Each evening: run the shortcut → open SENTINEL → <b>Import from Health</b> → tap <b>Paste</b> if iPhone asks.</div>
+   Then: tap the shortcut (one tap from your Home Screen) → open SENTINEL → tap the <b>steps chip</b> at the top → tap <b>Paste</b> if iPhone asks. Done.<br><br><span style="color:var(--tx3)">StepUp has no way for other apps to read it, and it gets its steps from Health anyway, so Health is the source.</span></div>
    <button class="btn p full" style="margin-top:16px" data-act="mcancel">Got it</button>`;
   $('#modal').classList.add('on');
 }
@@ -1093,6 +1144,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return;
   switch(b.dataset.act){
     case 'stadd': openStepSheet(); break;
+    case 'stchip': stepChip(); break;
     case 'stquick': { const n=parseStepsText($('#st-quick').value); if(n==null||n>200000){ $('#st-quick').style.borderColor='#ff6b6b'; break; } setSteps(ymd(today()),n); render(); say(`${n.toLocaleString('en-GB')} steps logged.`); } break;
     case 'stimport': importSteps(); break;
     case 'sthelp': openStepHelp(); break;
@@ -1179,7 +1231,7 @@ function renderWorkouts(){
   WORKOUTS.forEach(W=>{ const isSug=W.id===sug, l=getSL(t,W.id,false), doneT=l&&l.done, live=l&&l.startedAt&&!l.done;
     h+=`<div class="card" style="margin-top:12px;${isSug?'border-color:rgba(233,96,58,.45);box-shadow:0 10px 30px rgba(233,96,58,.14)':''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="kicker">${doneT?'✓ Done today':live?'● In progress':isSug?'Suggested next':ago(lastDone(W.id))}</div>
-      <div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${W.name}<span class="acc" style="color:var(--volt)">.</span></div>${trio(W.focus)}</div>
+      <div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${W.name}<span class="acc" style="color:var(--volt)">.</span></div>${trio(W.focus)}</div>
       <span class="muted" style="white-space:nowrap">${timesDone(W.id)}×</span></div>
       <div style="margin-top:10px;font-size:13px;line-height:1.7;color:var(--tx2)">${W.ex.map(exLine).join('<br>')}<br><span style="color:var(--volt);font-weight:600">CORE</span> ${exLine(W.core)}<br><span style="color:var(--cyan);font-weight:600">RUN</span> Zone 2 · 45 min</div>
       <button class="btn ${isSug||live?'p':''} full" style="margin-top:14px" data-act="sopen" data-wid="${W.id}" data-date="${t}">${doneT?'Review session':live?'Continue':'Start '+W.name}</button></div>`; });
@@ -1220,7 +1272,7 @@ function cardioCardS(log){
   const C=CARDIO[c.type]||CARDIO.z2, st=log.cardio||{};
   let ctl;
   if(st.done) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><div style="font-weight:600;color:var(--volt)">✓ ${st.min} min${st.km?' · '+st.km+' km':''}${st.strava?' · from Strava':''}</div>${st.strava?`<button class="btn sm p" data-act="svrun" data-id="${st.strava}">View run</button>`:'<button class="btn sm" data-act="scdundo">Undo</button>'}</div>`;
-  else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:30px"><small>Run clock</small>--:--</div><button class="btn p" data-act="scdfinish">Finish run</button></div>`;
+  else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:25px"><small>Run clock</small>--:--</div><button class="btn p" data-act="scdfinish">Finish run</button></div>`;
   else ctl=`<div class="grid2" style="margin-top:12px"><button class="btn p" data-act="scdstart">Start run</button><button class="btn" data-act="scddone">Mark done</button></div>`;
   return `<div class="card ex" style="margin-top:12px;border-color:rgba(43,44,47,.35)"><div class="exh"><div class="exn"><div class="num" style="color:var(--cyan)">CARDIO · FINISHER</div><div class="nm">${C.name}</div><div class="pr">${c.min} minutes${c.type==='z2'?' · steady, easy effort':''} · <button data-act="scdchange" style="color:var(--cyan)">change</button></div></div>
     <div class="wbtn" style="background:rgba(43,44,47,.12);border-color:rgba(43,44,47,.35)"><div class="w" style="color:var(--cyan)">${c.min}<small>min</small></div><div class="e">target</div></div></div>
@@ -1243,14 +1295,14 @@ function renderSession(){
   h+=`</div>`;
   h+=checklistS('warm','Warm-up & mobility','8 min',WARM,log.warm,openWarmS);
   sEx(W.id,date).forEach((e,k)=>{ h+=exCardS(k,e,log,W.id); });
-  h+=`<button class="card" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;border-style:dashed;border-color:rgba(20,20,24,.22);background:rgba(20,20,24,.03);color:var(--tx2);font-weight:600" data-act="addex"><span style="font-size:22px;color:var(--volt);line-height:1">+</span> Add exercise</button>`;
+  h+=`<button class="card" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;border-style:dashed;border-color:rgba(20,20,24,.22);background:rgba(20,20,24,.03);color:var(--tx2);font-weight:600" data-act="addex"><span style="font-size:18px;color:var(--volt);line-height:1">+</span> Add exercise</button>`;
   h+=cardioCardS(log);
   h+=checklistS('cool','Cool-down stretch','5 min',COOL,log.cool,openCoolS);
-  if(!log.done) h+=`<button class="btn p full" style="margin-top:20px;height:56px;font-size:19px" data-act="scomplete">Complete session</button><div class="muted" style="text-align:center;margin-top:8px">Hit the top of the rep range on every set → weight goes up automatically.</div>`;
+  if(!log.done) h+=`<button class="btn p full" style="margin-top:20px;height:56px;font-size:16px" data-act="scomplete">Complete session</button><div class="muted" style="text-align:center;margin-top:8px">Hit the top of the rep range on every set → weight goes up automatically.</div>`;
   else if(log.summary) h+=`<div class="done-banner"><div class="kicker">Debrief</div><div class="sub" style="color:var(--tx);margin-top:6px">${esc(log.summary)}</div></div>`;
   const acts=actsOn(date);
   h+=`<h2>Beyond the plan<span class="acc">.</span></h2><div class="card">${acts.length?acts.map(a=>actCard(a,date)).join(''):'<div class="sub">Played football or did something extra? Log it here — it counts towards your week.</div>'}
-    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${date}"><span style="color:var(--volt);font-size:20px">+</span> Log activity</button></div>`;
+    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${date}"><span style="color:var(--volt);font-size:17px">+</span> Log activity</button></div>`;
   return h;
 }
 function sRecord(key,s){ const log=getSL(view.date,view.wid,true); log.sets[key]=log.sets[key]||[]; log.sets[key][s]=log.sets[key][s]||{}; return log.sets[key][s]; }
@@ -1278,14 +1330,14 @@ function finishCardioS(minutes){
   S.acts=S.acts||{}; S.acts[view.date]=(S.acts[view.date]||[]).filter(x=>x.uid!==it.uid).concat([it]); save(); render(); say(`Run logged. ${minutes} minutes.`);
 }
 function openSwitchWorkout(){
-  $('#sheet').innerHTML=`<div class="kicker">${parseD(view.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Switch workout<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">${parseD(view.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Switch workout<span style="color:var(--volt)">.</span></div>
    <div style="margin-top:10px">${WORKOUTS.map(W=>`<button class="lift" style="width:100%;text-align:left" data-act="sopen" data-wid="${W.id}" data-date="${view.date}"><div class="ln">${W.name}<span>${W.focus}</span></div>${W.id===view.wid?'<b style="color:var(--volt)">✓</b>':'<span class="muted">'+ago(lastDone(W.id))+'</span>'}</button>`).join('')}</div>
    <button class="btn full" style="margin-top:12px" data-act="mcancel">Close</button>`;
   $('#modal').classList.add('on');
 }
 function openCardioChange(){
   const log=getSL(view.date,view.wid,false), c=sCardio(log), cur_c=c?c.type+'-'+c.min:'none';
-  $('#sheet').innerHTML=`<div class="kicker">Finisher</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Cardio<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">Finisher</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Cardio<span style="color:var(--volt)">.</span></div>
    <div style="margin-top:10px">${CARDIO_OPTS.map(([k,n])=>`<button class="lift" style="width:100%;text-align:left" data-act="scdset" data-v="${k}"><div class="ln">${n}</div>${k===cur_c?'<b style="color:var(--volt)">✓</b>':''}</button>`).join('')}</div>
    <button class="btn full" style="margin-top:12px" data-act="mcancel">Close</button>`;
   $('#modal').classList.add('on');
@@ -1310,14 +1362,14 @@ function renderWeekS(){
    <h2>Sessions</h2><div class="card">${list.length?list.map(x=>{ const W=W_(x.wid); return `<button class="lift" style="width:100%;text-align:left" data-act="sopen" data-wid="${x.wid}" data-date="${x.date}"><div class="ln">${W.name}<span>${parseD(x.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric'})}${x.log.cardio&&x.log.cardio.done?' · run '+x.log.cardio.min+' min':''}</span></div><span style="font-size:12px;font-weight:600;color:var(--volt)">✓ DONE</span></button>`; }).join(''):'<div class="sub">No sessions logged this week yet.</div>'}
    ${isNow?`<button class="btn p full" style="margin-top:12px" data-act="train">Choose a workout</button>`:''}</div>
    <h2>Beyond the plan<span class="acc">.</span></h2><div class="card">${acts.length?acts.map(x=>actCard(x,x.date)).join(''):'<div class="sub">Football, runs, padel — log anything outside the gym.</div>'}
-   <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${ymd(today()<end?today():end)}"><span style="color:var(--volt);font-size:20px">+</span> Log activity</button></div>
+   <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${ymd(today()<end?today():end)}"><span style="color:var(--volt);font-size:17px">+</span> Log activity</button></div>
    <div class="card" style="margin-top:16px"><div class="lift"><div class="ln">Weekly goal<span>sessions per week</span></div><div style="display:flex;gap:6px">${[3,4,5,6].map(n=>`<button class="btn sm ${weekGoal()===n?'p':''}" data-act="wgoal" data-v="${n}">${n}</button>`).join('')}</div></div></div>`;
   return h;
 }
 function openWeekMenuS(){
   const m=weekMon(); const rows=[];
   for(let i=0;i<8;i++){ const d=new Date(m); d.setDate(m.getDate()-7*i); const e=new Date(d); e.setDate(d.getDate()+6); rows.push({d,e,n:weekCount(d)}); }
-  $('#sheet').innerHTML=`<div class="kicker">History</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Choose a week<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">History</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Choose a week<span style="color:var(--volt)">.</span></div>
    <div style="margin-top:10px">${rows.map((r,i)=>`<button class="lift" style="width:100%;text-align:left" data-act="wkopen" data-mon="${ymd(r.d)}"><div class="ln">${i===0?'This week':i===1?'Last week':r.d.getDate()+' '+r.d.toLocaleDateString('en-GB',{month:'short'})+' – '+r.e.getDate()+' '+r.e.toLocaleDateString('en-GB',{month:'short'})}<span>${r.d.getDate()}–${r.e.getDate()} ${r.e.toLocaleDateString('en-GB',{month:'short'})}</span></div><span style="font-weight:600;color:${r.n>=weekGoal()?'var(--volt)':'var(--tx2)'}">${r.n}/${weekGoal()}</span></button>`).join('')}</div>
    <button class="btn full" style="margin-top:14px" data-act="mcancel">Close</button>`;
   $('#modal').classList.add('on');
@@ -1325,9 +1377,9 @@ function openWeekMenuS(){
 /* ---------- HQ cards ---------- */
 function nextWorkoutCard(){
   const sug=W_(suggestWorkout()), t=ymd(today()), dn=doneOn(t), live=getSL(t,sug.id,false);
-  if(dn.length) return `<div class="card" style="margin-top:16px;box-shadow:0 10px 30px rgba(233,96,58,.18)"><div class="kicker">Today · done</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${W_(dn[0].wid).name} secured<span style="color:var(--volt)">.</span></div><div class="sub">${weekCount(weekMon())}/${weekGoal()} this week. Recover well.</div><button class="btn full" style="margin-top:14px" data-act="sopen" data-wid="${dn[0].wid}" data-date="${t}">Review session</button></div>`;
+  if(dn.length) return `<div class="card" style="margin-top:16px;box-shadow:0 10px 30px rgba(233,96,58,.18)"><div class="kicker">Today · done</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${W_(dn[0].wid).name} secured<span style="color:var(--volt)">.</span></div><div class="sub">${weekCount(weekMon())}/${weekGoal()} this week. Recover well.</div><button class="btn full" style="margin-top:14px" data-act="sopen" data-wid="${dn[0].wid}" data-date="${t}">Review session</button></div>`;
   return `<div class="card" style="margin-top:16px;box-shadow:0 10px 30px rgba(233,96,58,.18)"><div class="kicker">${live&&live.startedAt?'In progress':'Suggested today'}</div>
-   <div style="font-family:var(--head);font-weight:700;font-size:26px;margin-top:4px">${sug.name}</div>
+   <div style="font-family:var(--head);font-weight:700;font-size:22px;margin-top:4px">${sug.name}</div>
    <div class="sub">${sug.focus} · + core · 45 min Zone 2</div>
    <div class="grid2" style="margin-top:14px"><button class="btn p" data-act="sopen" data-wid="${sug.id}" data-date="${t}">${live&&live.startedAt?'Continue':'Start'} ${ICON.chev}</button><button class="btn" data-act="train">Browse</button></div></div>`;
 }
@@ -1397,7 +1449,7 @@ function cardioLabel(c){ if(!c) return ''; return (CARDIO[c.type]||{name:'Cardio
 function openChangeWorkout(){
   const w=view.w,i=view.d, dk=ymd(sessionDate(w,i)), ov=dayOv(w,i)||{}, cur_t=ov.tpl||'plan', cur_c=ov.cardio?ov.cardio.type+'-'+ov.cardio.min:'none';
   const tpls=[['plan','Programme · '+DAYS[i].name]].concat(Object.entries(TEMPLATES).map(([k,t])=>[k,t.name+(k==='cardio'?' only':'')+(['chest','legs'].includes(k)?' · heavy':'')]));
-  $('#sheet').innerHTML=`<div class="kicker">${sessionDate(w,i).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Change workout<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">${sessionDate(w,i).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Change workout<span style="color:var(--volt)">.</span></div>
    <label style="display:block;margin-top:14px"><div class="muted" style="margin-bottom:5px">Strength</div><select class="inp" id="cw-t">${tpls.map(([k,n])=>`<option value="${k}" ${k===cur_t?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
    <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Add cardio</div><select class="inp" id="cw-c">${CARDIO_OPTS.map(([k,n])=>`<option value="${k}" ${k===cur_c?'selected':''}>${n}</option>`).join('')}</select></label>
    <div class="muted" style="margin-top:10px">Only changes this date. Weights carry over and still go up when you hit your reps.</div>
@@ -1415,7 +1467,7 @@ function cardioCard(w,i,log){
   const C=CARDIO[c.type]||CARDIO.z2, st=log.cardio||{};
   let ctl;
   if(st.done) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><div style="font-weight:600;color:var(--volt)">✓ ${st.min} min${st.km?' · '+st.km+' km':''} logged</div><button class="btn sm" data-act="cdundo">Undo</button></div>`;
-  else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:30px"><small>Run clock</small>--:--</div><button class="btn p" data-act="cdfinish">Finish run</button></div>`;
+  else if(st.startedAt) ctl=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><div class="clock" id="cardioclock" style="font-size:25px"><small>Run clock</small>--:--</div><button class="btn p" data-act="cdfinish">Finish run</button></div>`;
   else ctl=`<div class="grid2" style="margin-top:12px"><button class="btn p" data-act="cdstart">Start run</button><button class="btn" data-act="cddone">Mark done</button></div>`;
   return `<div class="card ex" style="margin-top:12px;border-color:rgba(43,44,47,.35)"><div class="exh"><div class="exn"><div class="num" style="color:var(--cyan)">CARDIO</div><div class="nm">${C.name}</div><div class="pr">${c.min} minutes${c.type==='z2'?' · steady, easy effort':''}</div></div>
     <div class="wbtn" style="background:rgba(43,44,47,.12);border-color:rgba(43,44,47,.35)"><div class="w" style="color:var(--cyan)">${c.min}<small>min</small></div><div class="e">target</div></div></div>
@@ -1472,7 +1524,7 @@ function openAddExercise(){
   Object.entries(EX).forEach(([id,x])=>{ const g=x.g||'Programme lifts'; (groups[g]=groups[g]||[]).push([id,x.n]); });
   const order=['Arms','Legs','Back & shoulders','Chest','Core','Conditioning','Programme lifts'];
   const opts=order.filter(g=>groups[g]).map(g=>`<optgroup label="${g}">${groups[g].map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
-  $('#sheet').innerHTML=`<div class="kicker">${d.full} · ${d.name}</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Add exercise<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">${d.full} · ${d.name}</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Add exercise<span style="color:var(--volt)">.</span></div>
    <label style="display:block;margin-top:14px"><div class="muted" style="margin-bottom:5px">Exercise</div><select class="inp" id="ax-ex">${opts}</select></label>
    <div class="grid2" style="margin-top:2px">
      <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Sets</div><select class="inp" id="ax-sets">${[2,3,4,5].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -1506,7 +1558,7 @@ function removeExtra(u){
 let actInt='moderate';
 function openAddActivity(date){
   actInt='moderate';
-  $('#sheet').innerHTML=`<div class="kicker">Beyond the plan</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Log activity<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">Beyond the plan</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Log activity<span style="color:var(--volt)">.</span></div>
    <label style="display:block;margin-top:14px"><div class="muted" style="margin-bottom:5px">Activity</div><select class="inp" id="ac-act">${ACTS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('')}</select></label>
    <div class="grid2"><label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Date</div><input class="inp" id="ac-date" type="date" value="${date||ymd(today())}" max="${ymd(today())}"></label>
    <label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">Minutes</div><input class="inp" id="ac-min" type="number" inputmode="numeric" value="60"></label></div>
@@ -1562,13 +1614,13 @@ function renderDay(){
   h+=checklist('warm','Warm-up & mobility','8 min',WARM,log.warm,openWarm);
   dayEx(w,i).forEach((e,k)=>{ h+=exCard(w,i,k,e,log); });
   h+=cardioCard(w,i,log);
-  h+=`<button class="card" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;border-style:dashed;border-color:rgba(20,20,24,.22);background:rgba(20,20,24,.03);color:var(--tx2);font-weight:600" data-act="addex"><span style="font-size:22px;color:var(--volt);line-height:1">+</span> Add exercise</button>`;
+  h+=`<button class="card" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;border-style:dashed;border-color:rgba(20,20,24,.22);background:rgba(20,20,24,.03);color:var(--tx2);font-weight:600" data-act="addex"><span style="font-size:18px;color:var(--volt);line-height:1">+</span> Add exercise</button>`;
   h+=checklist('cool','Cool-down stretch','5 min',COOL,log.cool,openCool);
-  if(!log.done) h+=`<button class="btn p full" style="margin-top:20px;height:56px;font-size:19px" data-act="complete">Complete session</button><div class="muted" style="text-align:center;margin-top:8px">Hit the top of the rep range on every set → weight goes up automatically.</div>`;
+  if(!log.done) h+=`<button class="btn p full" style="margin-top:20px;height:56px;font-size:16px" data-act="complete">Complete session</button><div class="muted" style="text-align:center;margin-top:8px">Hit the top of the rep range on every set → weight goes up automatically.</div>`;
   else if(log.summary) h+=`<div class="done-banner"><div class="kicker">Debrief</div><div class="sub" style="color:var(--tx);margin-top:6px">${esc(log.summary)}</div></div>`;
   const dk=ymd(date), acts=actsOn(dk);
   h+=`<h2>Beyond the plan<span class="acc">.</span></h2><div class="card">${acts.length?acts.map(a=>actCard(a,dk)).join(''):'<div class="sub">Played football or went for a run today? Log it here — it counts towards your week.</div>'}
-    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${dk}"><span style="color:var(--volt);font-size:20px">+</span> Log activity</button></div>`;
+    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${dk}"><span style="color:var(--volt);font-size:17px">+</span> Log activity</button></div>`;
   return h;
 }
 function checklist(kind,title,mins,items,state,open){
@@ -1719,7 +1771,7 @@ function openEdit(id){
   editId=id; const X=EX[id]; const step = X.t==='time'?5 : X.t==='db'||X.t==='carry'?2 : X.t==='mc'?5 : 2.5;
   const unit=X.t==='time'?'seconds':'kg';
   const uses=DAYS.filter(d=>d.ex.some(e=>e[0]===id)).map(d=>d.dow).join(' + ')||'wherever you add it';
-  $('#sheet').innerHTML=`<div class="kicker">Edit working ${X.t==='time'?'time':'weight'}</div><div style="font-family:var(--head);font-weight:700;font-size:24px;margin-top:4px">${X.n}</div>
+  $('#sheet').innerHTML=`<div class="kicker">Edit working ${X.t==='time'?'time':'weight'}</div><div style="font-family:var(--head);font-weight:700;font-size:20px;margin-top:4px">${X.n}</div>
    <div class="sub">Applies to every session that uses this lift (${uses}), this week and all future weeks.${X.t==='db'||X.t==='carry'?' Per dumbbell.':''}</div>
    <div class="big"><button data-act="mstep" data-v="${-step}">−</button><input id="mval" type="number" inputmode="decimal" step="${step}" value="${fmtKg(S.weights[id])}"><button data-act="mstep" data-v="${step}">+</button></div>
    <div class="muted" style="text-align:center;margin-top:-10px;margin-bottom:16px">${unit}</div>
@@ -1736,7 +1788,7 @@ function saveEdit(){
 }
 function closeModal(){ $('#modal').classList.remove('on'); }
 function openConfirmReset(){
-  $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Reset</div><div style="font-family:var(--head);font-weight:700;font-size:24px;margin-top:4px">Wipe all data?</div><div class="sub">Logs, weigh-ins and working weights go back to day one. This can't be undone.</div><div class="grid2" style="margin-top:18px"><button class="btn" data-act="mcancel">Keep</button><button class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" data-act="doReset">Reset</button></div>`;
+  $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Reset</div><div style="font-family:var(--head);font-weight:700;font-size:20px;margin-top:4px">Wipe all data?</div><div class="sub">Logs, weigh-ins and working weights go back to day one. This can't be undone.</div><div class="grid2" style="margin-top:18px"><button class="btn" data-act="mcancel">Keep</button><button class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" data-act="doReset">Reset</button></div>`;
   $('#modal').classList.add('on');
 }
 
@@ -1816,7 +1868,7 @@ async function ask(q){
 function mondayOf(d){ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
 function openProfiles(){
   const rows=PROF.list.map(p=>`<button class="lift" style="width:100%;text-align:left" data-act="pswitch" data-id="${p.id}"><div class="ic avatar" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f6a07c,#e2542d);color:#fff;font-weight:700;font-size:18px;flex:none">${esc(p.name.charAt(0).toUpperCase())}</div><div class="ln" style="margin-left:4px">${esc(p.name)}<span>${p.id===PROF.active?'Active':'Tap to switch'}</span></div>${p.id===PROF.active?'<span style="color:var(--volt);font-weight:700">✓</span>':''}</button>`).join('');
-  $('#sheet').innerHTML=`<div class="kicker">Profiles</div><div style="font-family:var(--head);font-weight:700;font-size:24px;margin-top:4px">Who's training?</div>
+  $('#sheet').innerHTML=`<div class="kicker">Profiles</div><div style="font-family:var(--head);font-weight:700;font-size:20px;margin-top:4px">Who's training?</div>
    <div class="sub">Each profile has its own plan, weights, food log, goals and voice. Nothing is shared.</div>
    <div style="margin-top:12px">${rows}</div>
    <div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Close</button><button class="btn p" data-act="pnew">+ Add profile</button></div>`;
@@ -1825,7 +1877,7 @@ function openProfiles(){
 function openNewProfile(){
   const by=new Date(); by.setMonth(by.getMonth()+7);
   const f=(id,l,v,t='text',ex='')=>`<label style="display:block;margin-top:10px"><div class="muted" style="margin-bottom:4px">${l}</div><input class="inp" id="${id}" type="${t}" value="${v}" ${ex}></label>`;
-  $('#sheet').innerHTML=`<div class="kicker">New profile</div><div style="font-family:var(--head);font-weight:700;font-size:24px;margin-top:4px">Set up a training partner</div>
+  $('#sheet').innerHTML=`<div class="kicker">New profile</div><div style="font-family:var(--head);font-weight:700;font-size:20px;margin-top:4px">Set up a training partner</div>
    ${f('np-name','Name','','text','placeholder="e.g. her first name" autocomplete="off"')}
    <div class="grid2">${f('np-cur','Current weight (kg)','','number','inputmode="decimal" placeholder="e.g. 70"')}${f('np-tgt','Goal weight (kg)','','number','inputmode="decimal" placeholder="e.g. 63"')}</div>
    ${f('np-by','Goal date',ymd(by),'date')}
@@ -1887,7 +1939,7 @@ document.addEventListener('click',ev=>{
     case 'pnew': openNewProfile(); break;
     case 'pcreate': createProfile(); break;
     case 'pswitch': { const P=profOf(b.dataset.id); if(P&&!P.setup){ closeModal(); pin.id=P.id; setupPending={id:P.id}; showSetup(P.id); } else if(P&&P.pin&&P.id!==PROF.active){ closeModal(); showLaunchPin(P.id); } else switchProfile(b.dataset.id); } break;
-    case 'pdel': $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Delete profile</div><div style="font-family:var(--head);font-weight:700;font-size:24px;margin-top:4px">Delete ${esc(S.name)}?</div><div class="sub">All of ${esc(S.name)}'s workouts, food and weigh-ins on this device go. Can't be undone.</div><div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Keep</button><button class="btn" style="background:var(--red);color:#fff" data-act="pdelyes">Delete</button></div>`; $('#modal').classList.add('on'); break;
+    case 'pdel': $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Delete profile</div><div style="font-family:var(--head);font-weight:700;font-size:20px;margin-top:4px">Delete ${esc(S.name)}?</div><div class="sub">All of ${esc(S.name)}'s workouts, food and weigh-ins on this device go. Can't be undone.</div><div class="grid2" style="margin-top:16px"><button class="btn" data-act="mcancel">Keep</button><button class="btn" style="background:var(--red);color:#fff" data-act="pdelyes">Delete</button></div>`; $('#modal').classList.add('on'); break;
     case 'pdelyes': deleteProfile(); break;
   }
 });
@@ -2389,11 +2441,11 @@ function renderWeek(){
   { const a0=sessionDate(w,0), a1=new Date(a0.getTime()+6*864e5); const acts=actsBetween(a0,a1);
     const mins=acts.reduce((t,a)=>t+a.min,0), kc=acts.reduce((t,a)=>t+a.kcal,0);
     h+=`<h2>Beyond the plan<span class="acc">.</span></h2><div class="card">${acts.length?`<div class="sub" style="margin-bottom:6px">${acts.length} extra ${acts.length>1?'activities':'activity'} · ${mins} min · ~${kc} kcal</div>`+acts.map(a=>actCard(a,a.date)).join(''):'<div class="sub">Football, runs, padel — log anything outside the plan.</div>'}
-    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${ymd(today()<a1?today():a1)}"><span style="color:var(--volt);font-size:20px">+</span> Log activity</button></div>`; }
+    <button class="btn full" style="margin-top:12px" data-act="addact" data-date="${ymd(today()<a1?today():a1)}"><span style="color:var(--volt);font-size:17px">+</span> Log activity</button></div>`; }
   const missed=DAYS.map((d,i)=>({d,i})).filter(x=>!isDone(w,x.d.key)&&sessionDate(w,x.i)<today());
   if(missed.length && c.w===w) h+=`<div class="card" style="margin-top:12px"><div class="kicker">Catch up</div><div class="sub" style="margin-top:4px">Got a free lunch? Make up a missed session.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${missed.map(x=>`<button class="btn sm p" data-act="day" data-d="${x.i}">${x.d.full}'s session</button>`).join('')}</div></div>`;
   if(ups.length) h+=`<h2>Going up<span class="acc">.</span></h2><div class="card">${ups.map(id=>`<div class="lift"><div class="ln">${EX[id].n}<span>earned this week</span></div><div style="font-weight:600">${fmtKg(used[id])} <span style="color:var(--tx3)">→</span> <span style="color:var(--volt)">${fmtKg(S.weights[id])}${EX[id].t==='time'?'s':'kg'}</span></div></div>`).join('')}</div>`;
-  if(w<5) h+=`<div class="card" style="margin-top:16px"><div class="kicker">Next</div><div style="font-size:24px;font-weight:300;letter-spacing:-.5px;margin-top:6px">${w+1===5?'Deload':'Week '+(w+1)} · ${WEEKS[w+1].tag}<span class="acc" style="color:var(--volt)">.</span></div><div class="sub">Starts ${sessionDate(w+1,0).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${WEEKS[w+1].rpe}</div><button class="btn full" style="margin-top:14px" data-act="wkgo" data-w="${w+1}">Preview ${w+1===5?'deload':'week '+(w+1)}</button></div>`;
+  if(w<5) h+=`<div class="card" style="margin-top:16px"><div class="kicker">Next</div><div style="font-size:20px;font-weight:300;letter-spacing:-.5px;margin-top:6px">${w+1===5?'Deload':'Week '+(w+1)} · ${WEEKS[w+1].tag}<span class="acc" style="color:var(--volt)">.</span></div><div class="sub">Starts ${sessionDate(w+1,0).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${WEEKS[w+1].rpe}</div><button class="btn full" style="margin-top:14px" data-act="wkgo" data-w="${w+1}">Preview ${w+1===5?'deload':'week '+(w+1)}</button></div>`;
   else h+=`<button class="btn p full" style="margin-top:16px" data-act="block">Block summary</button>`;
   return h;
 }
@@ -2409,7 +2461,7 @@ function renderBlock(){
 }
 function openWeekMenu(){
   const c=cur();
-  $('#sheet').innerHTML=`<div class="kicker">Your block</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Choose a week<span style="color:var(--volt)">.</span></div>
+  $('#sheet').innerHTML=`<div class="kicker">Your block</div><div style="font-size:22px;font-weight:300;letter-spacing:-.6px;margin-top:4px">Choose a week<span style="color:var(--volt)">.</span></div>
   <div style="margin-top:10px">${[1,2,3,4,5].map(n=>{ const dn=DAYS.filter(d=>isDone(n,d.key)).length;
     return `<button class="lift" style="width:100%;text-align:left" data-act="wkgo" data-w="${n}"><div class="ln">${n===5?'Deload':'Week '+n} · ${WEEKS[n].tag}${c.w===n?' <b style="color:var(--volt);font-size:11px">· NOW</b>':''}<span>${fmtRange(n)} · ${WEEKS[n].rpe}</span></div><span style="font-weight:600;color:${dn===4?'var(--volt)':'var(--tx2)'}">${dn}/4</span></button>`; }).join('')}</div>
   <button class="btn full" style="margin-top:14px" data-act="mcancel">Close</button>`;
@@ -2470,19 +2522,19 @@ function openPinSheet(ctx){
   pin={buf:'',ctx,id:PROF.active,first:null,busy:false};
   const title= ctx==='set1'?'New passcode':'Current passcode';
   const msg= ctx==='set1'?'Choose 6 digits. You\'ll need it each time SENTINEL opens.':ctx==='vremove'?'Enter it to turn the lock off.':'Enter it to change it.';
-  $('#sheet').innerHTML=`<div style="text-align:center"><div class="kicker">${esc(S.name)} · privacy lock</div><div id="pintitle" style="font-size:26px;font-weight:300;margin-top:6px">${title}</div><div id="pinmsg" class="sub" style="margin-top:4px">${msg}</div></div>${pinDots(false)}${PADH()}<button class="btn full" style="margin-top:20px" data-act="mcancel">Cancel</button>`;
+  $('#sheet').innerHTML=`<div style="text-align:center"><div class="kicker">${esc(S.name)} · privacy lock</div><div id="pintitle" style="font-size:22px;font-weight:300;margin-top:6px">${title}</div><div id="pinmsg" class="sub" style="margin-top:4px">${msg}</div></div>${pinDots(false)}${PADH()}<button class="btn full" style="margin-top:20px" data-act="mcancel">Cancel</button>`;
   $('#modal').classList.add('on');
 }
 function launchShell(inner,bg){ return `<div class="lbg" style="background-image:url('${bg||BGS.launch}')"></div><div class="lshade"></div>${inner}`; }
 function showWelcome(){
   const L=$('#launch'); L.classList.add('on');
   L.innerHTML=launchShell(`<div class="streak" style="top:24%"></div><div class="streak" style="top:52%;animation-delay:.5s"></div><div class="streak" style="top:76%;animation-delay:1s"></div>
-  <div style="position:absolute;top:calc(var(--st) + 60px);left:-8px;font-size:130px;font-weight:300;letter-spacing:-5px;color:rgba(20,20,24,.06)">SENTI</div>
-  <div style="position:absolute;bottom:calc(var(--sb) + 130px);right:-24px;font-size:130px;font-weight:300;letter-spacing:-5px;color:rgba(20,20,24,.06)">NEL</div>
+  <div style="position:absolute;top:calc(var(--st) + 60px);left:-8px;font-size:109px;font-weight:300;letter-spacing:-5px;color:rgba(20,20,24,.06)">SENTI</div>
+  <div style="position:absolute;bottom:calc(var(--sb) + 130px);right:-24px;font-size:109px;font-weight:300;letter-spacing:-5px;color:rgba(20,20,24,.06)">NEL</div>
   <div class="inner" style="justify-content:center;align-items:center;text-align:center;gap:20px">
     <div style="width:84px;height:84px;border-radius:26px;background:rgba(20,20,24,.08);border:1px solid rgba(20,20,24,.16);backdrop-filter:blur(14px);display:grid;place-items:center"><svg class="rise" style="animation-delay:.1s" width="46" height="46" viewBox="0 0 40 40" fill="none"><rect x="18.6" y="3" width="2.8" height="34" rx="1.4" fill="#e9603a"/><rect x="10" y="6.5" width="20" height="3.6" rx="1.8" fill="#e9603a"/><rect x="12.5" y="11.2" width="15" height="2.8" rx="1.4" fill="#e9603a"/><rect x="12.5" y="26" width="15" height="2.8" rx="1.4" fill="#e9603a"/><rect x="10" y="29.9" width="20" height="3.6" rx="1.8" fill="#e9603a"/></svg></div>
-    <div class="rise" style="font-size:56px;font-weight:300;letter-spacing:-2px;line-height:1;animation-delay:.35s">Welcome<span style="color:var(--volt)">.</span></div>
-    <div class="rise" style="display:flex;gap:10px;font-size:20px;animation-delay:.6s"><span>Train.</span><span style="color:var(--volt)">Fuel.</span><span>Repeat.</span></div>
+    <div class="rise" style="font-size:47px;font-weight:300;letter-spacing:-2px;line-height:1;animation-delay:.35s">Welcome<span style="color:var(--volt)">.</span></div>
+    <div class="rise" style="display:flex;gap:10px;font-size:17px;animation-delay:.6s"><span>Train.</span><span style="color:var(--volt)">Fuel.</span><span>Repeat.</span></div>
     <div class="rise" style="font-size:13px;color:var(--tx3);animation-delay:.85s">Your personal performance system</div>
   </div>
   <div style="position:absolute;left:44px;right:44px;bottom:calc(var(--sb) + 64px);display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:100%;height:3px;border-radius:3px;background:rgba(20,20,24,.12);overflow:hidden"><div class="lbar" style="height:100%;background:var(--volt)"></div></div><div style="font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3)">Loading profiles</div></div>`);
@@ -2492,16 +2544,16 @@ function showPicker(){
   const L=$('#launch'); L.classList.add('on');
   const tiles=PROF.list.map((p,i)=>{ const t=TILE[i%TILE.length];
     return `<button class="pftile" style="animation-delay:${i*.1}s" data-act="lpick" data-id="${p.id}"><div class="pfface" style="background:linear-gradient(145deg,${t[0]},${t[1]});color:${t[2]};box-shadow:0 18px 40px rgba(0,0,0,.35)">${esc(p.name.charAt(0).toUpperCase())}${p.pin?'<span class="pflock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>':''}</div><span style="font-size:17px;font-weight:500">${esc(p.name)}</span>${p.setup?'':'<span style="font-size:12px;color:var(--volt);margin-top:-8px">New · tap to set up</span>'}</button>`; }).join('');
-  L.innerHTML=launchShell(`<div class="inner"><div style="position:absolute;top:calc(var(--st) + 30px);left:-6px;font-size:120px;font-weight:300;letter-spacing:-4px;color:rgba(20,20,24,.05)">WHO</div>
-   <div style="position:relative"><div class="kicker" style="color:var(--volt)">SENTINEL</div><div style="font-size:42px;font-weight:300;letter-spacing:-1.4px;line-height:1.05;margin-top:8px">Who's<br>training<span style="color:var(--volt)">?</span></div></div>
+  L.innerHTML=launchShell(`<div class="inner"><div style="position:absolute;top:calc(var(--st) + 30px);left:-6px;font-size:101px;font-weight:300;letter-spacing:-4px;color:rgba(20,20,24,.05)">WHO</div>
+   <div style="position:relative"><div class="kicker" style="color:var(--volt)">SENTINEL</div><div style="font-size:35px;font-weight:300;letter-spacing:-1.4px;line-height:1.05;margin-top:8px">Who's<br>training<span style="color:var(--volt)">?</span></div></div>
    <div class="pfgrid">${tiles}<button class="pftile" style="animation-delay:${PROF.list.length*.1}s" data-act="pnew"><div class="pfface pfadd"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(20,20,24,.75)" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span style="font-size:15px;color:var(--tx2)">Add profile</span></button></div></div>`);
 }
 function showLaunchPin(id){
   const L=$('#launch'); L.classList.add('on'); const P=profOf(id); const i=PROF.list.indexOf(P); const t=TILE[(i<0?0:i)%TILE.length];
   pin={buf:'',ctx:'launch',id,first:null,busy:false};
   L.innerHTML=launchShell(`<div class="inner" style="align-items:center;padding-top:calc(var(--st) + 60px)">
-    <div style="width:76px;height:76px;border-radius:24px;background:linear-gradient(145deg,${t[0]},${t[1]});color:${t[2]};display:grid;place-items:center;font-size:34px;font-weight:600">${esc(P.name.charAt(0).toUpperCase())}</div>
-    <div id="pintitle" style="font-size:28px;font-weight:300;letter-spacing:-.6px;margin-top:18px">Hi, ${esc(P.name)}</div>
+    <div style="width:76px;height:76px;border-radius:24px;background:linear-gradient(145deg,${t[0]},${t[1]});color:${t[2]};display:grid;place-items:center;font-size:29px;font-weight:600">${esc(P.name.charAt(0).toUpperCase())}</div>
+    <div id="pintitle" style="font-size:24px;font-weight:300;letter-spacing:-.6px;margin-top:18px">Hi, ${esc(P.name)}</div>
     <div id="pinmsg" class="sub" style="margin-top:4px">Enter your 6-digit passcode</div>
     ${pinDots(false)}${PADH()}
     <div style="display:flex;justify-content:space-between;width:100%;margin-top:24px;font-size:13.5px">
@@ -2514,7 +2566,7 @@ function showSetup(id){
   const f=(fid,l,v,t='text',ex='')=>`<label style="display:block;margin-top:12px"><div class="muted" style="margin-bottom:5px">${l}</div><input class="inp" id="${fid}" type="${t}" value="${v}" ${ex}></label>`;
   L.innerHTML=launchShell(`<div class="inner" style="overflow:auto">
     <div class="kicker" style="color:var(--volt)">First time · ${esc(P.name)}</div>
-    <div style="font-size:38px;font-weight:300;letter-spacing:-1.2px;line-height:1.05;margin-top:8px">Let's set<br>you up<span style="color:var(--volt)">.</span></div>
+    <div style="font-size:32px;font-weight:300;letter-spacing:-1.2px;line-height:1.05;margin-top:8px">Let's set<br>you up<span style="color:var(--volt)">.</span></div>
     <div class="sub" style="margin-top:8px">Takes 30 seconds. Then you'll create your private 6-digit passcode.</div>
     <div class="grid2">${f('su-cur','Current weight (kg)',isMain?'95':'','number','inputmode="decimal" placeholder="e.g. 70"')}${f('su-tgt','Goal weight (kg)',isMain?'81':'','number','inputmode="decimal" placeholder="e.g. 63"')}</div>
     ${f('su-by','Goal date',isMain?'2027-06-30':ymd(by),'date')}
@@ -2534,8 +2586,8 @@ function showCreatePin(id){
   const L=$('#launch'); const P=profOf(id); const i=PROF.list.indexOf(P); const t=TILE[(i<0?0:i)%TILE.length];
   pin={buf:'',ctx:'lset1',id,first:null,busy:false};
   L.innerHTML=launchShell(`<div class="inner" style="align-items:center;padding-top:calc(var(--st) + 60px)">
-    <div style="width:76px;height:76px;border-radius:24px;background:linear-gradient(145deg,${t[0]},${t[1]});color:${t[2]};display:grid;place-items:center;font-size:34px;font-weight:600">${esc(P.name.charAt(0).toUpperCase())}</div>
-    <div id="pintitle" style="font-size:28px;font-weight:300;letter-spacing:-.6px;margin-top:18px">Create your passcode</div>
+    <div style="width:76px;height:76px;border-radius:24px;background:linear-gradient(145deg,${t[0]},${t[1]});color:${t[2]};display:grid;place-items:center;font-size:29px;font-weight:600">${esc(P.name.charAt(0).toUpperCase())}</div>
+    <div id="pintitle" style="font-size:24px;font-weight:300;letter-spacing:-.6px;margin-top:18px">Create your passcode</div>
     <div id="pinmsg" class="sub" style="margin-top:4px;text-align:center">Choose 6 digits only you know.</div>
     ${pinDots(false)}${PADH()}
     <div style="display:flex;justify-content:center;width:100%;margin-top:24px;font-size:13.5px"><button data-act="lpicker" style="color:var(--tx2)">← Back</button></div></div>`);
@@ -2564,7 +2616,7 @@ function enterProfile(id){
 }
 function forgotPin(){
   const P=profOf(pin.id); if(!P) return;
-  $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Forgot passcode</div><div style="font-size:24px;font-weight:300;margin-top:6px">Reset ${esc(P.name)}?</div>
+  $('#sheet').innerHTML=`<div class="kicker" style="color:var(--red)">Forgot passcode</div><div style="font-size:20px;font-weight:300;margin-top:6px">Reset ${esc(P.name)}?</div>
   <div class="sub" style="margin-top:6px">The code can't be recovered — that's what keeps it private. Resetting wipes ${esc(P.name)}'s workouts, food and weigh-ins on this phone, then you can start fresh.</div>
   <div class="grid2" style="margin-top:18px"><button class="btn" data-act="mcancel">Back</button><button class="btn" style="background:var(--red);border-color:var(--red)" data-act="pinwipe">Wipe &amp; reset</button></div>`;
   $('#modal').classList.add('on');
