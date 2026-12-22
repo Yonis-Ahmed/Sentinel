@@ -915,8 +915,8 @@ function planWeeks(){
 }
 function kmh(sec){ return (3600/sec).toFixed(1); }
 function tmTarget(x){ const E=easyPace(), Rp=racePace(), T=paceZones()[3], Z=hrZones();
-  const easy=`easy ${kmh(E[1])}–${kmh(E[0])} km/h`;
-  const fast= x.type==='intervals'?`reps ${kmh(T.slow)}–${kmh(T.fast)} km/h`: x.type==='tempo'?`reps ${kmh(Rp+5)}–${kmh(Rp-5)} km/h`: x.type==='strides'?'strides ~12 km/h for 20 s':'';
+  const easy=`easy ${fmtPace(E[0])}–${fmtPace(E[1])}/km`;
+  const fast= x.type==='intervals'?`reps ${fmtPace(T.fast)}–${fmtPace(T.slow)}/km`: x.type==='tempo'?`reps ${fmtPace(Rp-5)}–${fmtPace(Rp+5)}/km`: x.type==='strides'?'strides ~5:00/km for 20 s':'';
   return `Treadmill · 1% incline · ${easy}${fast?' · '+fast:''} · ${Z[1].lo}–${Z[1].hi} bpm when easy`; }
 function runOn(date){ return ((S.strava&&S.strava.acts)||[]).filter(a=>a.date===date&&RUNS.includes(a.type)).sort((a,b)=>b.km-a.km)[0]||null; }
 function planStatus(s){ const a=runOn(s.date), m=(S.runDone||{})[s.date]; return a?{done:true,act:a}:m?{done:true}:s.date<ymd(today())?{missed:true}:s.date===ymd(today())?{today:true}:{}; }
