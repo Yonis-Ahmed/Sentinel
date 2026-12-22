@@ -802,15 +802,15 @@ function mapHTML(poly,W,H,o){ o=o||{};
   const pts=decodePoly(poly||''); if(pts.length<2) return '';
   const TS=256, mx=(lng,z)=>(lng+180)/360*TS*2**z, my=(lat,z)=>{ const r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*TS*2**z; };
   const lats=pts.map(p=>p[0]), lngs=pts.map(p=>p[1]); const pad=o.pad||0.18;
-  let z=17; for(;z>3;z--){ const w=mx(Math.max(...lngs),z)-mx(Math.min(...lngs),z), h=my(Math.min(...lats),z)-my(Math.max(...lats),z); if(w<=W*(1-2*pad)&&h<=H*(1-2*pad)) break; }
+  let z=16; for(;z>3;z--){ const w=mx(Math.max(...lngs),z)-mx(Math.min(...lngs),z), h=my(Math.min(...lats),z)-my(Math.max(...lats),z); if(w<=W*(1-2*pad)&&h<=H*(1-2*pad)) break; }
   const cx=(mx(Math.max(...lngs),z)+mx(Math.min(...lngs),z))/2, cy=(my(Math.min(...lats),z)+my(Math.max(...lats),z))/2, x0=cx-W/2, y0=cy-H/2;
   let tiles=''; const sub='abcd';
   for(let tx=Math.floor(x0/TS); tx<=Math.floor((x0+W)/TS); tx++) for(let ty=Math.floor(y0/TS); ty<=Math.floor((y0+H)/TS); ty++){
     const n=2**z; if(ty<0||ty>=n) continue; const wx=((tx%n)+n)%n;
-    tiles+=`<img class="t" alt="" loading="lazy" onerror="this.remove()" src="https://${sub[(wx+ty)%4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wx}/${ty}@2x.png" style="left:${((tx*TS-x0)/W*100).toFixed(3)}%;top:${((ty*TS-y0)/H*100).toFixed(3)}%;width:${(TS/W*100).toFixed(3)}%;height:${(TS/H*100).toFixed(3)}%">`; }
+    tiles+=`<img class="t" alt="" loading="lazy" onerror="this.remove()" src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" style="left:${((tx*TS-x0)/W*100).toFixed(3)}%;top:${((ty*TS-y0)/H*100).toFixed(3)}%;width:${(TS/W*100).toFixed(3)}%;height:${(TS/H*100).toFixed(3)}%">`; }
   const P=pts.map(p=>[mx(p[1],z)-x0,my(p[0],z)-y0]); const d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   const sw=o.thin?3:4.5, s0=P[0], e=P[P.length-1];
-  return `<div class="map" style="aspect-ratio:${W}/${H};${o.radius!=null?'border-radius:'+o.radius+'px':''}" role="img" aria-label="Route map">${tiles}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#fff" stroke-width="${sw+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${o.thin?'':`<circle cx="${s0[0]}" cy="${s0[1]}" r="6" fill="#2fa66a" stroke="#fff" stroke-width="2.5"/><circle cx="${e[0]}" cy="${e[1]}" r="6" fill="#141414" stroke="#fff" stroke-width="2.5"/>`}</svg>${o.thin?'':'<span class="attr">© OpenStreetMap © CARTO</span>'}</div>`;
+  return `<div class="map" style="aspect-ratio:${W}/${H};${o.radius!=null?'border-radius:'+o.radius+'px':''}" role="img" aria-label="Route map">${tiles}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#fff" stroke-width="${sw+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="${d}" fill="none" stroke="#e9603a" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${o.thin?'':`<circle cx="${s0[0]}" cy="${s0[1]}" r="6" fill="#2fa66a" stroke="#fff" stroke-width="2.5"/><circle cx="${e[0]}" cy="${e[1]}" r="6" fill="#141414" stroke="#fff" stroke-width="2.5"/>`}</svg>${o.thin?'':'<span class="attr">© OpenStreetMap contributors</span>'}</div>`;
 }
 function fmtPace(secPerKm){ if(!isFinite(secPerKm)||secPerKm<=0) return '–'; const m=Math.floor(secPerKm/60), s=Math.round(secPerKm%60); return m+':'+String(s===60?59:s).padStart(2,'0'); }
 function fmtDur(sec){ const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=Math.round(sec%60); return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0'); }
@@ -887,7 +887,7 @@ function loadLeaflet(){ if(LEAF) return LEAF; LEAF=new Promise((ok,no)=>{ const 
 function mountRunMap(){ const el=document.getElementById('runmap'); if(!el||el.dataset.live) return; const pts=decodePoly(el.dataset.poly||''); if(pts.length<2) return;
   loadLeaflet().then(L=>{ if(!document.body.contains(el)) return; el.dataset.live='1'; const box=document.createElement('div'); box.style.cssText='height:'+el.offsetHeight+'px;border-radius:18px;overflow:hidden;background:#e4e6e9'; el.innerHTML=''; el.appendChild(box);
     const m=L.map(box,{zoomControl:false,attributionControl:true,dragging:true,tap:true,scrollWheelZoom:false});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(m);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(m);
     L.polyline(pts,{color:'#ffffff',weight:9,opacity:.9}).addTo(m); const line=L.polyline(pts,{color:'#e9603a',weight:5}).addTo(m);
     L.circleMarker(pts[0],{radius:7,color:'#fff',weight:3,fillColor:'#2fa66a',fillOpacity:1}).addTo(m); L.circleMarker(pts[pts.length-1],{radius:7,color:'#fff',weight:3,fillColor:'#141414',fillOpacity:1}).addTo(m);
     m.fitBounds(line.getBounds(),{padding:[24,24]}); }).catch(()=>{}); }
