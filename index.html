@@ -918,6 +918,19 @@ function tmTarget(x){ const E=easyPace(), Rp=racePace(), T=paceZones()[3], Z=hrZ
   const easy=`easy ${fmtPace(E[0])}–${fmtPace(E[1])}/km`;
   const fast= x.type==='intervals'?`reps ${fmtPace(T.fast)}–${fmtPace(T.slow)}/km`: x.type==='tempo'?`reps ${fmtPace(Rp-5)}–${fmtPace(Rp+5)}/km`: x.type==='strides'?'strides ~5:00/km for 20 s':'';
   return `Treadmill · 1% incline · ${easy}${fast?' · '+fast:''} · ${Z[1].lo}–${Z[1].hi} bpm when easy`; }
+function tmRows(x){ const E=easyPace(), T=paceZones()[3], Rp=racePace(), r5=v=>Math.round(v/5)*5;
+  const easy=r5((E[0]+E[1])/2), walk=660, jog=510, cool=480, thr=r5((T.fast+T.slow)/2);
+  const row=(l,p,n)=>({l,p,n});
+  if(x.type==='runwalk') return [row('Walk · 1 min',walk,'warm up'),row('Jog · 3 min',easy,'×6 rounds'),row('Walk · 1 min',walk,'between jogs')];
+  if(x.type==='strides') return [row('Easy run',easy,x.min-4+' min'),row('Strides · 20 s',300,'×4, fast but relaxed'),row('Walk back · 40 s',walk,'between strides')];
+  if(x.type==='intervals') return [row('Warm-up · 10 min',easy,'easy'),row('Reps · 2 min',thr,'×5 · threshold'),row('Jog · 2 min',jog,'between reps'),row('Cool-down · 5 min',cool,'easy')];
+  if(x.type==='tempo') return [row('Warm-up · 10 min',easy,'easy'),row(x.title.includes('kms')?'Reps · 1 km':'Reps',r5(Rp),'race pace'),row('Jog · 90 s',jog,'between reps'),row('Cool-down · 5 min',cool,'easy')];
+  return [row('Run',easy,x.min+' min')]; }
+function tmPanel(x){ const E=easyPace();
+  return `<div style="margin-top:12px;padding:16px;border-radius:20px;background:var(--dark);color:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:#f07a4f">TREADMILL SETTINGS</div><div style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)">Incline 1%</div></div>
+    ${tmRows(x).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="flex:1"><div style="font-weight:600">${r.l}</div><div style="font-size:12px;color:rgba(255,255,255,.55)">${r.n}</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:600;letter-spacing:-.5px">${fmtPace(r.p)}<small style="font-size:12px;color:rgba(255,255,255,.55)"> /km</small></div><div style="font-size:11px;color:rgba(255,255,255,.45)">${kmh(r.p)} km/h</div></div></div>`).join('')}
+    <div style="font-size:12.5px;color:rgba(255,255,255,.65);margin-top:10px;line-height:1.5">Heart rate wins: keep easy parts at ${hrZones()[1].lo}–${hrZones()[1].hi} bpm. If you're over, slow to ${fmtPace(E[1])}/km or walk. Set your COROS to <b>Indoor Run</b>.</div></div>`; }
 function runOn(date){ return ((S.strava&&S.strava.acts)||[]).filter(a=>a.date===date&&RUNS.includes(a.type)).sort((a,b)=>b.km-a.km)[0]||null; }
 function planStatus(s){ const a=runOn(s.date), m=(S.runDone||{})[s.date]; return a?{done:true,act:a}:m?{done:true}:s.date<ymd(today())?{missed:true}:s.date===ymd(today())?{today:true}:{}; }
 const RTYPE={runwalk:'Run/walk',easy:'Easy',strides:'Easy',long:'Long',intervals:'Threshold',tempo:'Race pace',shake:'Shake-out',race:'Race'};
@@ -955,7 +968,7 @@ function renderRunHub(){
   // next run
   if(nx){ const isT=nx.date===ymd(today()); h+=`<h2>${isT?'Today':'Next run'}<span class="acc">.</span></h2><div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="kicker">${parseD(nx.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${RTYPE[nx.type]}${nx.tm?' · Treadmill':''}</div><div style="font-size:28px;font-weight:500;letter-spacing:-.8px;margin-top:4px">${esc(nx.title)}</div></div><div style="text-align:right"><div style="font-size:28px;font-weight:500">${nx.min}<small style="font-size:13px;color:var(--tx3)"> min</small></div></div></div>
-    <div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(nx.target)}</div></div>
+    ${nx.tm?tmPanel(nx):`<div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(nx.target)}</div></div>`}
     <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7;color:var(--tx2)">${nx.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     ${['1','2','3','4'].includes(String((parseD(nx.date).getDay())))&&nx.type!=='race'?`<div class="muted" style="margin-top:10px">${nx.tm?'At the gym: do this on the treadmill instead of the 45 min Zone 2 finisher. Set your COROS to Indoor Run.':'Gym day: do this run instead of the 45 min Zone 2 finisher.'}</div>`:''}
     <button class="btn p full" style="margin-top:14px" data-act="rplan" data-date="${nx.date}">Mark as done</button>
@@ -1008,14 +1021,14 @@ function saveRunCfg(){ const v=id=>$('#'+id).value.trim(), n=id=>+v(id); const o
 function openPlanRun(date){
   const s=planWeeks().flatMap(w=>w.s).find(x=>x.date===date); if(!s) return; const st=planStatus(s);
   $('#sheet').innerHTML=`<div class="kicker">${parseD(date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${s.min} min</div><div style="font-size:26px;font-weight:300;letter-spacing:-.6px;margin-top:4px">${esc(s.title)}<span style="color:var(--volt)">.</span></div>
-   <div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(s.target)}</div></div>
+   ${s.tm?tmPanel(s):`<div style="margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s2)"><div class="muted" style="font-size:11px;letter-spacing:.1em;font-weight:700">TARGET</div><div style="font-weight:600;margin-top:3px">${esc(s.target)}</div></div>`}
    <ol style="margin:12px 0 0;padding-left:20px;line-height:1.7">${s.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
    ${st.act?`<button class="btn p full" style="margin-top:16px" data-act="svrun" data-id="${st.act.id}">View the run · ${st.act.km} km</button>`:`<button class="btn ${st.done?'':'p'} full" style="margin-top:16px" data-act="rtick" data-date="${date}">${st.done?'Undo done':'Mark as done'}</button>`}
    <button class="btn full" style="margin-top:8px" data-act="mcancel">Close</button>`;
   $('#modal').classList.add('on');
 }
 function runHQCard(){ const P=planWeeks(), nx=nextRun(P), d=Math.round((parseD(RC().race)-today())/864e5); if(d<0) return '';
-  return `<h2>10K<span class="acc">.</span></h2><button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" data-act="run"><div style="width:58px;height:58px;border-radius:18px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none"><div style="text-align:center;line-height:1"><div style="font-size:22px;font-weight:600">${d}</div><div style="font-size:9px;letter-spacing:.1em;opacity:.6">DAYS</div></div></div><div style="flex:1"><div style="font-weight:600">${nx?(nx.date===ymd(today())?'Today: ':'Next: ')+esc(nx.title):'All runs done'}</div><div class="muted">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.detail):'Go get it.'}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`; }
+  return `<h2>10K<span class="acc">.</span></h2><button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px" data-act="run"><div style="width:58px;height:58px;border-radius:18px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none"><div style="text-align:center;line-height:1"><div style="font-size:22px;font-weight:600">${d}</div><div style="font-size:9px;letter-spacing:.1em;opacity:.6">DAYS</div></div></div><div style="flex:1"><div style="font-weight:600">${nx?(nx.date===ymd(today())?'Today: ':'Next: ')+esc(nx.title)+(nx.tm?' · treadmill':''):'All runs done'}</div><div class="muted">${nx?parseD(nx.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+esc(nx.detail):'Go get it.'}</div></div><span style="color:var(--tx3)">${ICON.chev}</span></button>`; }
 document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
   if(a==='run'){ go({type:'runhub'}); const nx=nextRun(planWeeks()); say(nx?`${Math.round((parseD(RC().race)-today())/864e5)} days to the 10K. Next: ${nx.title}, ${nx.min} minutes.`:'10K plan complete.'); }
   else if(a==='rplan') openPlanRun(b.dataset.date);
