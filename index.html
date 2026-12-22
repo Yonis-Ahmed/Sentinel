@@ -651,6 +651,7 @@ function renderHQ(){
     <div class="muted" id="gstat" style="margin-top:6px">Your key is stored only on this device — never in GitHub or backups.</div>
     <div class="lift"><div class="ln">Backup<span id="sync">${syncLabel()}</span></div><button class="btn sm" data-act="backup">Copy</button></div>
     <div class="lift"><div class="ln">Reset everything<span>Clears logs, weights and weigh-ins</span></div><button class="btn sm" data-act="reset" style="color:var(--red)">Reset</button></div></div>`;
+  h+=`<div class="muted" style="text-align:center;margin-top:22px;font-size:11px">SENTINEL · version ${BUILD}</div>`;
   return h;
 }
 function chart(){
@@ -1681,6 +1682,10 @@ function render(){
 }
 
 /* ================= ACTIONS ================= */
+const BUILD='2026-12-22 23:20';
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD){ const safe=!view||['hq','workouts','runhub','fuel','run'].includes(view.type); if(safe||document.getElementById('launch').classList.contains('on')) location.reload(); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); }); setTimeout(checkUpdate,1500);
 let NAV=[];
 function afterRender(){ if(view&&view.type==='run') mountRunMap(); }
 function go(v){ if(view&&JSON.stringify(view)!==JSON.stringify(v)){ NAV.push({v:view,y:window.scrollY}); if(NAV.length>30) NAV.shift(); } view=v; render(); window.scrollTo({top:0,behavior:'instant'}); }
