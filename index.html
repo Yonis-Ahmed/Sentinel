@@ -1682,7 +1682,7 @@ function render(){
 }
 
 /* ================= ACTIONS ================= */
-const BUILD='2026-12-22 23:20';
+const BUILD='2026-12-22 23:35';
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){ const safe=!view||['hq','workouts','runhub','fuel','run'].includes(view.type); if(safe||document.getElementById('launch').classList.contains('on')) location.reload(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); }); setTimeout(checkUpdate,1500);
@@ -1744,7 +1744,7 @@ document.addEventListener('click',ev=>{
     case 'ask': ask(b.dataset.q); break;
     case 'backup': { const t=JSON.stringify(S); navigator.clipboard && navigator.clipboard.writeText(t).then(()=>say('Backup copied.')).catch(()=>say('Copy blocked.')); } break;
     case 'reset': openConfirmReset(); break;
-    case 'gsave': { const v=($('#gkeyin').value||'').trim(); if(v.length<20){ say('Key incomplete.'); break; } try{ localStorage.setItem(GKEY,v); }catch(e){} render(); ensureAudio(); geminiSpeak('SENTINEL online.').then(()=>{ const g=$('#gstat'); if(g) g.textContent='✓ AI voice working.'; }).catch(e=>{ const g=$('#gstat'); if(g) g.textContent=gErrText(e); }); } break;
+    case 'gsave': { const v=($('#gkeyin').value||'').trim(); if(v.length<20){ say('Key incomplete.'); break; } try{ localStorage.setItem(GKEY,v); }catch(e){} render(); say('Key saved. Testing…'); aiFood({text:'1 banana'}).then(()=>{ say('AI food breakdown is working.'); const g=$('#gstat'); if(g) g.textContent='✓ AI food breakdown working.'; }).catch(e=>{ say('Key test failed: '+aiErrText(e)); const g=$('#gstat'); if(g) g.textContent='Key test failed — '+aiErrText(e); }); } break;
     case 'gclear': try{ localStorage.removeItem(GKEY); }catch(e){} gCache.clear(); render(); say('Key removed.'); break;
     case 'gtest': { const g=$('#gstat'); if(g) g.textContent='Generating…'; geminiSpeak('Voice check. Cleared.').then(()=>{ const g2=$('#gstat'); if(g2) g2.textContent='✓ Playing '+(S.gvoice||'Kore')+'.'; }).catch(e=>{ const g2=$('#gstat'); if(g2) g2.textContent=gErrText(e); }); } break;
     case 'testVoice': speakOut('SENTINEL online.'); break;
@@ -2204,8 +2204,9 @@ function renderFuel(){
     <div style="display:flex;gap:10px;align-items:flex-start">
       <button class="btn ${listening?'p mic-live':''}" style="flex:none;width:56px;height:56px;border-radius:50%;padding:0" data-act="f-mic" aria-label="Speak" ${decoding?'disabled':''}>${decoding?'…':listening?'■':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
       <textarea class="inp" id="ftext" rows="3" style="height:auto;padding:12px 14px;resize:none;line-height:1.45" placeholder='e.g. 3 medium eggs from Asda with 10g olive oil, half a small onion and 1 wrap from Lidl'>${draft?esc(draft.text):''}</textarea></div>
-    <div class="muted" id="fhint" style="margin-top:8px">${decoding?'<b style="color:var(--volt)">SENTINEL is decoding your meal…</b>':listening?`<b style="color:var(--volt)">● Listening <span id="rectime">0:00</span></b> — take your time, pause whenever. Tap ■ when you're finished.`:gkey()?'AI listening on: tap the mic, say everything you ate, tap ■ when done.':'Tap the mic and speak, or use the 🎤 on your keyboard. Add a Gemini key in HQ → Settings for exact AI listening.'}</div>
-    <button class="btn p full" style="margin-top:12px" data-act="f-parse" ${decoding||listening?'disabled':''}>${gkey()?'Break it down with AI':'Break it down'}</button></div>`;
+    <div class="muted" id="fhint" style="margin-top:8px">${decoding?'<b style="color:var(--volt)">SENTINEL is decoding your meal…</b>':listening?`<b style="color:var(--volt)">● Listening <span id="rectime">0:00</span></b> — say everything you ate, then tap ■.<div style="height:6px;border-radius:3px;background:var(--s2);margin-top:8px;overflow:hidden"><i id="miclvl" style="display:block;height:100%;background:var(--volt);transform-origin:left;transform:scaleX(0);transition:transform .08s"></i></div>`:gkey()?'AI listening on: tap the mic, say everything you ate, tap ■ when done.':'Type what you ate and tap Break it down.'}</div>
+    ${gkey()?'':`<div style="margin-top:12px;padding:14px;border-radius:18px;background:var(--dark);color:#fff"><div style="font-weight:700">Turn on voice breakdown</div><div style="font-size:12.5px;color:rgba(255,255,255,.7);margin-top:4px;line-height:1.5">SENTINEL needs a free Google Gemini key to listen and work out your meal. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#f6a07c">aistudio.google.com/apikey</a> → Create API key → copy it, then paste it here. It stays on this phone only.</div><div class="weighrow" style="margin-top:10px"><input class="inp" id="gkeyin" type="password" autocomplete="off" placeholder="Paste your Gemini key"><button class="btn p" data-act="gsave">Save</button></div><div id="gstat" style="font-size:12px;margin-top:6px;color:rgba(255,255,255,.6)"></div></div>`}
+    <button class="btn p full" style="margin-top:12px" data-act="f-parse" ${decoding||listening?'disabled':''}>${draft&&draft.text?'Redo breakdown with my edits':gkey()?'Break it down with AI':'Break it down'}</button>${draft&&draft.text&&gkey()?'<div class="muted" style="margin-top:6px;text-align:center">The box shows what SENTINEL heard. Fix any words, then tap Redo.</div>':''}</div>`;
   if(draft){
     const dt2=totals(draft.items);
     h+=`<div class="card" id="draftcard" style="margin-top:12px;box-shadow:0 10px 30px rgba(233,96,58,.2)"><div style="display:flex;justify-content:space-between;align-items:center"><div class="kicker">Breakdown · check it</div>
@@ -2300,27 +2301,35 @@ async function toggleMic(){
 }
 async function startRecording(){
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
-  const A=window.AudioContext||window.webkitAudioContext; if(!A){ stream.getTracks().forEach(t=>t.stop()); throw new Error('audio'); }
-  const ctx=new A(); try{ if(ctx.state!=='running') await ctx.resume(); }catch(e){}
-  const src=ctx.createMediaStreamSource(stream); const proc=ctx.createScriptProcessor(4096,1,1); const chunks=[];
-  let peak=0;
-  proc.onaudioprocess=e=>{ const d=e.inputBuffer.getChannelData(0); const c=new Float32Array(d); chunks.push(c); for(let i=0;i<c.length;i+=32){ const v=Math.abs(c[i]); if(v>peak) peak=v; } recState&&(recState.peak=peak); };
-  const mute=ctx.createGain(); mute.gain.value=0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
-  recState={stream,src,proc,mute,chunks,rate:ctx.sampleRate,ctx,peak:0};
+  const A=window.AudioContext||window.webkitAudioContext; const ctx=A?new A():null; try{ if(ctx&&ctx.state!=='running') await ctx.resume(); }catch(e){}
+  let an=null, buf=null; if(ctx){ const src=ctx.createMediaStreamSource(stream); an=ctx.createAnalyser(); an.fftSize=512; buf=new Float32Array(an.fftSize); src.connect(an); }
+  const st={stream,ctx,an,peak:0,parts:[],t0:Date.now()};
+  if(window.MediaRecorder){ const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    const mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined); st.mr=mr; st.type=mr.mimeType||mt||'audio/mp4'; mr.ondataavailable=e=>{ if(e.data&&e.data.size) st.parts.push(e.data); }; mr.start(250); }
+  else throw new Error('recorder');
+  st.meter=setInterval(()=>{ if(!an) return; an.getFloatTimeDomainData(buf); let m=0; for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>m) m=v; } if(m>st.peak) st.peak=m; const el=$('#miclvl'); if(el) el.style.transform=`scaleX(${Math.min(1,m*4).toFixed(2)})`; },80);
+  recState=st;
+}
+async function finishRecording(r){
+  await new Promise(res=>{ if(r.mr.state==='inactive') return res(); r.mr.onstop=()=>res(); try{ r.mr.stop(); }catch(e){ res(); } });
+  clearInterval(r.meter); r.stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(r.parts,{type:r.type}); const ab=await blob.arrayBuffer();
+  const A=window.AudioContext||window.webkitAudioContext; const dc=r.ctx||new A();
+  const audio=await new Promise((ok,no)=>{ const p=dc.decodeAudioData(ab.slice(0),ok,no); if(p&&p.then) p.then(ok,no); });
+  try{ dc.close(); }catch(e){}
+  const ch=audio.getChannelData(0); return {wav:encodeWav([ch],ch.length,audio.sampleRate,16000), secs:audio.duration, peak:Math.max(r.peak, (()=>{ let m=0; for(let i=0;i<ch.length;i+=64){ const v=Math.abs(ch[i]); if(v>m) m=v; } return m; })())};
 }
 function showMicError(msg){
   const el=$('#fhint'); if(el) el.innerHTML='<b style="color:#ff8a8a">'+esc(msg)+'</b> Tap the mic to try again, or type it and tap Break it down.';
 }
 function stopListening(){
   listening=false; clearInterval(recTimer);
-  if(recState){ const r=recState; recState=null;
-    try{ r.proc.disconnect(); r.src.disconnect(); r.mute.disconnect(); }catch(e){} r.stream.getTracks().forEach(t=>t.stop()); try{ r.ctx.close(); }catch(e){}
-    const len=r.chunks.reduce((a,c)=>a+c.length,0);
-    if(len < r.rate*0.6){ micUI(); say('Didn\'t catch that.'); showMicError('Recording was too short or empty.'); return; }
-    if((r.peak||0) < 0.004){ micUI(); say('Mic was silent.'); showMicError('The mic recorded silence — check Settings → Safari → Microphone is set to Allow.'); return; }
-    const wav=encodeWav(r.chunks,len,r.rate,16000);
-    decoding=true; micUI(); say('Decoding.');
-    aiFood({audio:wav}).then(res=>applyAI(res)).catch(e=>{ decoding=false; micUI(); say('Decode failed.'); showMicError('AI decode failed — '+aiErrText(e)+'.'); });
+  if(recState){ const r=recState; recState=null; decoding=true; micUI();
+    finishRecording(r).then(({wav,secs,peak})=>{
+      if(secs<0.6){ decoding=false; micUI(); showMicError('Recording was too short.'); return; }
+      if(peak<0.004){ decoding=false; micUI(); showMicError('The mic recorded silence. Check Settings → Safari → Microphone is set to Allow.'); return; }
+      return aiFood({audio:wav}).then(res=>applyAI(res));
+    }).catch(e=>{ decoding=false; micUI(); showMicError('AI breakdown failed — '+aiErrText(e)+'.'); });
     return;
   }
   if(rec){ try{ rec.stop(); }catch(e){} }
@@ -2358,7 +2367,7 @@ async function aiFood({audio,text}){
   const mine=Object.values(S.myFoods||{}).map(f=>`- ${f.name}${f.brand?' ('+f.brand+')':''}: per 100g ${f.k} kcal, P ${f.p}g, C ${f.c}g, F ${f.f}g; one unit ≈ ${f.each}g`).join('\n');
   const prompt=`You are SENTINEL, the food-logging assistant for ${S.name} (UK, London). ${audio?'Listen to the voice note. First transcribe EXACTLY what he said, word for word (UK English; he may mention UK shops like Asda, Lidl, Tesco, Aldi, brand names, and Somali foods like canjeero/laxoox, suqaar, sambusa, bariis, shaah).':'Here is what he typed.'}
 Then split it into individual food/drink items and estimate nutrition using typical UK values for the stated brand/shop if known.
-Rules: use the exact quantities he said; convert to grams/ml; cooking oil/butter counts as its own item; if he gives no amount, assume a normal UK portion; never invent foods he didn't mention.
+Rules: use the exact quantities he said; convert to grams/ml; treat 'a plate', 'a bowl', 'a handful' as typical UK amounts; split mixed dishes into their main parts only if he lists them, otherwise log the dish as one item (e.g. 'chicken biryani, 1 plate ≈ 400g'); cooking oil/butter counts as its own item; if he gives no amount, assume a normal UK portion; never invent foods he didn't mention.
 ${mine?'His saved foods — if he mentions one of these, use these exact values scaled to the amount:\n'+mine:''}
 Return ONLY JSON: {"transcript": string, "meal": "Breakfast"|"Lunch"|"Snack"|"Dinner"|null, "items":[{"name": string, "brand": string, "amount": string (as he said it, e.g. "3 medium"), "grams": number, "kcal": number, "protein": number, "carbs": number, "fat": number, "confidence": "high"|"medium"|"low"}]}`;
   const parts=[{text:prompt}]; if(audio) parts.push({inlineData:{mimeType:'audio/wav',data:audio}}); else parts.push({text:'He typed: '+text});
